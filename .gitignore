@@ -1,0 +1,20 @@
+# STM32CubeIDE / Eclipse
+firmware/**/Debug/
+firmware/**/Release/
+firmware/**/.settings/
+*.launch
+*.o
+*.d
+*.su
+*.elf
+*.map
+*.list
+# Blender
+*.blend1
+*.blend2
+__pycache__/
+# Système
+.DS_Store
+Thumbs.db
+desktop.ini
+~$*
