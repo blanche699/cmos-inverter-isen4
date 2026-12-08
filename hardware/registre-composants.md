@@ -10,7 +10,7 @@
 | Commande de Vin | Potentiomètre linéaire 10 kΩ + bouton | Slider ; encodeur rotatif | Balayage 0 → Vdd demandé par le sujet | À confirmer |
 | LED d'état | 1 LED RGB par transistor | 3 LED simples ; LED de la bande | Une couleur par régime | À confirmer |
 | Alimentation LED | 5 V dédiée, à dimensionner | USB de la carte | Éviter les chutes de tension | À dimensionner |
-| Structure | Impression 3D PLA (fablab) | Découpe laser | Fablab disponible, formation faite | v1 imprimée le 08/12 |
+| Structure | Impression 3D PLA (fablab) | Découpe laser | Fablab disponible, formation faite | v1 imprimée le 03/12 |
 | Liaison PC | USB : port COM du ST-LINK (115 200 bauds) | Clé USB STM32WB en pont Bluetooth | Java ne gère pas bien le Bluetooth LE sous Windows ; le câble USB est simple et fiable | Testée le 25/11 (COM6) |
 | Liaison téléphone | Bluetooth LE (service ST P2P, nom CMOS-WB55) | Bluetooth classique (absent de la WB55) | Natif sur la WB55 et sur Android | À tester |
 
@@ -20,4 +20,4 @@
 | --- | --- | --- |
 | 23/11/2026 | Création du registre | Tous les choix sont provisoires |
 | 25/11/2026 | Carte de la maquette : NUCLEO-WB55RG ; H750B-DK gardée pour l'écran ; ajout de la liaison Bluetooth vers le téléphone | Demande d'applications PC et téléphone en Java avec Bluetooth ; la WB55 est la seule carte avec BLE et elle est conforme au sujet |
-| 08/12/2026 | Structure : première version imprimée | Avancement réel, en avance sur l'échéance du 29/01 |
+| 03/12/2026 | Structure : première version imprimée (maquette v1, environ 79 × 114 × 102 mm) | Valider la forme ; une v2 plus grande est prévue (KAN-81) |
