@@ -1,5 +1,7 @@
 # Règles de travail de l'équipe
 
+> **Le dépôt est public depuis le 08/12/2026.** Tout le monde peut le lire, y compris le client, le responsable d'option et les recruteurs. Seuls les membres invités peuvent pousser. Donc **rien de personnel ni de confidentiel** ne doit y entrer, même pour un essai : tout reste visible dans l'historique.
+
 Tout le monde pousse son travail sur le dépôt, pas seulement le chef de projet. Pour éviter les conflits et les fichiers écrasés, on suit **4 règles**, puis la **routine Fork** ci-dessous.
 
 ## Les 4 règles
