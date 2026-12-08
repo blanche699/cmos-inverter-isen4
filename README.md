@@ -9,9 +9,11 @@ Maquette 3D pédagogique d'un **inverseur CMOS** (un transistor PMOS et un NMOS)
 | **Équipe** | Donald Njapa (chef de projet) · Joseph Yahn Tientcheu Kemmaze (maquette 3D) · Adel Zoghbi (électronique et firmware) |
 | **Suivi des tâches** | [Jira – projet KAN](https://donaldwesleynjapa.atlassian.net/jira/software/projects/KAN/boards) |
 
-<!-- Photo de la maquette : à ajouter dans docs/images/ puis décommenter
-![Maquette imprimée](docs/images/maquette_v1.jpg)
--->
+<p align="center">
+  <img src="docs/images/2026-12-03_maquette_v1_dessus.jpg" alt="Maquette v1 imprimée en 3D" width="300">
+  <img src="docs/images/2026-12-03_maquette_v1_et_blender.jpg" alt="Maquette v1 à côté du modèle Blender" width="300">
+</p>
+<p align="center"><em>Maquette v1 imprimée au fablab (03/12/2026) et son modèle Blender · <a href="docs/videos/2026-12-03_maquette_v1.mp4">vidéo (21 s)</a></em></p>
 
 ## Comment ça marche
 
@@ -61,7 +63,7 @@ Les trois affichages sont donc toujours synchronisés. Le détail des messages e
 | Élément | État |
 | --- | --- |
 | Gestion de projet (charte, exigences, WBS, RACI, Gantt) | v0.1 dans `docs/`, suivi dans Jira |
-| Maquette 3D | Première version imprimée le 08/12 |
+| Maquette 3D | v1 imprimée début décembre (`3d/`), v2 plus grande à venir |
 | Firmware WB55 | Flashé et vérifié le 25/11 (port COM : mesures et commandes OK) |
 | Application PC | Testée (simulation et carte) |
 | Application Android | À compiler dans Android Studio et à tester en Bluetooth |
