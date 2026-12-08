@@ -1,8 +1,45 @@
 # Règles de travail de l'équipe
 
-- **Une branche par personne ou par fonctionnalité** : `yahn/maquette-v2`, `adel/driver-led`, `donald/docs`.
-- **Un commit = un changement** clair, message en français au présent avec la clé Jira : `KAN-34 Ajoute le driver WS2812B en DMA`.
-- **Pull request vers `main`**, relue par Donald avant fusion.
-- **Ne pas committer** les fichiers générés (Debug/, Release/, *.blend1) : le `.gitignore` les exclut.
-- **Changement de composant** : mettre à jour `hardware/registre-composants.md` (tableau + journal) dans le même commit, et le ticket KAN-61.
-- **Nommage des livrables** : `NumGroupe_Specialisation_NomGroupe_NomDocument_Version` (ex. `xx_EmbeddedSystems_CMOS_ProjectCharter_0.1.pdf`).
+Tout le monde pousse son travail sur le dépôt, pas seulement le chef de projet. Pour éviter les conflits et les fichiers écrasés, on suit **4 règles**, puis la **routine Fork** ci-dessous.
+
+## Les 4 règles
+
+1. **On ne travaille jamais directement sur `main`.** `main` contient seulement la version qui marche. Chacun travaille sur **sa propre branche**, puis demande une fusion (*pull request*).
+2. **Chacun reste dans ses dossiers.** Pour modifier le dossier d'un autre, on le prévient d'abord, ou on passe par une pull request qu'il relit.
+
+   | Personne | Dossiers |
+   | --- | --- |
+   | Yahn | `3d/`, `docs/images/` (photos de la maquette) |
+   | Adel | `firmware/`, `hardware/` |
+   | Donald | `apps/`, `docs/gestion-projet/`, `docs/reportings/` |
+   | Tous | `docs/technique/` |
+
+3. **On récupère les nouveautés AVANT de commencer à travailler** (bouton *Fetch* puis *Pull* dans Fork). C'est ce qui évite 90 % des conflits.
+4. **Un commit = un changement**, avec un message en français au présent qui commence par la clé Jira, par exemple `KAN-34 Ajoute le driver des LED`.
+
+## Noms de branches
+
+`prénom/sujet`, par exemple `yahn/maquette-v2`, `adel/driver-led`, `donald/docs-soutenance`. On supprime la branche une fois qu'elle est fusionnée.
+
+## Routine avec Fork (à chaque séance de travail)
+
+1. **Mettre à jour :** dans Fork, cliquer sur *Fetch*, se placer sur `main`, puis cliquer sur *Pull*.
+2. **Créer sa branche** depuis `main` : clic droit sur `main`, puis *New Branch*, et la nommer `prénom/sujet`. Si la branche existe déjà, la sélectionner puis faire un *Merge* de `main` dedans pour récupérer les nouveautés.
+3. **Travailler**, puis dans l'onglet *Local Changes* : cocher seulement ses fichiers, écrire le message (`KAN-xx ...`) et cliquer sur *Commit*.
+4. **Pousser :** cliquer sur *Push*. La première fois, cocher « Create tracking reference ».
+5. **Demander la fusion :** sur GitHub, cliquer sur le bandeau jaune *Compare & pull request*. Mettre la clé Jira dans le titre et cliquer sur *Create pull request*.
+6. **Donald relit et fusionne.** On met ensuite à jour son `main` (étape 1).
+
+> **En cas de conflit** (Fork affiche des fichiers en rouge) : ne rien forcer. Prévenir la personne qui a modifié le même fichier et résoudre ensemble, ou demander à Donald.
+
+## Ce qu'on ne met PAS dans le dépôt
+
+- Les fichiers générés : `Debug/`, `Release/`, `build/`, `*.class`, `*.blend1` (le `.gitignore` les exclut déjà).
+- Les fichiers de plus de **50 Mo**. Pour une vidéo ou un gros fichier, mettre le lien OneDrive dans un README à la place.
+- Les mots de passe, les clés, et les évaluations personnelles (par exemple la notation 360).
+
+## Fichiers et noms
+
+- **Livrables ISEN :** `NumGroupe_Specialisation_NomGroupe_NomDocument_Version`, par exemple `XX_EmbeddedSystems_CMOS_ProjectCharter_v0.1.pdf`. Mettre le PDF à côté du fichier modifiable (docx, xlsx, pptx).
+- **Images :** dans `docs/images/`, nom en minuscules avec la date : `2026-12-08_maquette_v1.jpg`. Les réduire à moins de 2 Mo.
+- **Changement de composant :** mettre à jour `hardware/registre-composants.md` dans le même commit, ainsi que le ticket Jira KAN-61.

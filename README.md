@@ -1,2 +1,70 @@
-# cmos-inverter-isen4
-projet technique 
+# CMOS Inverter Simulator & Scale Model – ISEN4 2026-27
+
+Maquette 3D pédagogique d'un **inverseur CMOS** (un transistor PMOS et un NMOS), animée par une carte STM32. Quand on fait varier la tension d'entrée Vin, la maquette montre ce qui se passe dans le silicium : formation du canal, déplacement des porteurs, régime de chaque transistor. La courbe Vout = f(Vin) s'affiche en même temps sur un écran, un PC et un téléphone.
+
+| | |
+| --- | --- |
+| **Client** | Yannick Marietti (sujet « CMOS inverter simulator & scale model ») |
+| **Suivi de projet** | Pierre-Alain Boscher · responsable d'option : Gilles Debeurme |
+| **Équipe** | Donald Njapa (chef de projet) · Joseph Yahn Tientcheu Kemmaze (maquette 3D) · Adel Zoghbi (électronique et firmware) |
+| **Suivi des tâches** | [Jira – projet KAN](https://donaldwesleynjapa.atlassian.net/jira/software/projects/KAN/boards) |
+
+<!-- Photo de la maquette : à ajouter dans docs/images/ puis décommenter
+![Maquette imprimée](docs/images/maquette_v1.jpg)
+-->
+
+## Comment ça marche
+
+```mermaid
+flowchart LR
+    T["Téléphone<br/>appli Android (Java)"] <-- "Bluetooth LE" --> W["NUCLEO-WB55RG<br/>dans la maquette"]
+    P["PC<br/>appli Java"] <-- "USB (port COM)" --> W
+    W -- "UART" --> H["STM32H750B-DK<br/>écran 4,3 pouces"]
+    W --> L["LED de la maquette"]
+```
+
+**C'est la carte WB55 qui fait le travail.** Toutes les 100 ms, elle :
+
+1. choisit Vin (balayage automatique, potentiomètre, niveau haut ou bas) ;
+2. calcule Vout avec le modèle du transistor (mode SIM, sans transistor) ou le mesure (mode MES) ;
+3. envoie la ligne `CMOS,<vin_mV>,<vout_mV>` au téléphone, au PC et à l'écran en même temps.
+
+Les trois affichages sont donc toujours synchronisés. Le détail des messages est dans [`docs/technique/PROTOCOLE.md`](docs/technique/PROTOCOLE.md).
+
+## Contenu du dépôt
+
+| Dossier | Contenu | Responsable |
+| --- | --- | --- |
+| [`apps/pc/`](apps/pc) | Application PC en Java Swing. `CmosInverterPC.jar` est prêt à lancer. | Donald |
+| [`apps/android/`](apps/android) | Application Android en Java, avec Bluetooth (projet Android Studio) | Donald |
+| [`apps/web/`](apps/web) | Simulateur dans le navigateur (HTML, Web Serial) | Donald |
+| [`firmware/`](firmware) | Programmes C : WB55 (Bluetooth, mesures, LED), H750 (écran), modèle commun, tests | Adel |
+| [`hardware/`](hardware) | Registre des composants (choix et alternatives) | Adel |
+| [`3d/`](3d) | Fichier Blender, script Python, pièces STL | Yahn |
+| [`docs/gestion-projet/`](docs/gestion-projet) | Documents ISEN : charte, exigences, WBS, RACI, cahier des charges, achats (FR et EN) | Donald |
+| [`docs/reportings/`](docs/reportings) | Reportings hebdomadaires | Donald |
+| [`docs/technique/`](docs/technique) | Protocole, spécifications, tests et validation | Tous |
+| [`docs/images/`](docs/images) | Photos et captures d'écran | Tous |
+
+## Lancer les applications
+
+**PC (Windows, Java 17 ou plus) :** double-cliquer sur `apps/pc/Lancer_CMOS_PC.bat`.
+- Mode **Simulation** : fonctionne sans carte.
+- Mode **Carte** : choisir le port COM du ST-LINK (par exemple COM6).
+
+**Téléphone :** ouvrir `apps/android/` dans Android Studio, brancher le téléphone en mode développeur, puis cliquer sur *Run*. L'application se connecte à la carte **CMOS-WB55**.
+
+**Carte WB55 :** double-cliquer sur `firmware/wb55/binaire/FLASHER_WB55.bat`. Le script programme la carte avec le programmeur inclus dans STM32CubeIDE.
+
+## État au 08/12/2026
+
+| Élément | État |
+| --- | --- |
+| Gestion de projet (charte, exigences, WBS, RACI, Gantt) | v0.1 dans `docs/`, suivi dans Jira |
+| Maquette 3D | Première version imprimée le 08/12 |
+| Firmware WB55 | Flashé et vérifié le 25/11 (port COM : mesures et commandes OK) |
+| Application PC | Testée (simulation et carte) |
+| Application Android | À compiler dans Android Studio et à tester en Bluetooth |
+| Écran H750 | Code prêt, à intégrer |
+
+Avant de contribuer, lire **[CONTRIBUTING.md](CONTRIBUTING.md)** : il explique comment travailler à trois sans se marcher dessus.

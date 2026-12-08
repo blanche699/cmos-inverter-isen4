@@ -18,3 +18,12 @@ __pycache__/
 Thumbs.db
 desktop.ini
 ~$*
+# Java / Android
+build/
+*.class
+.gradle/
+local.properties
+.idea/
+*.iml
+# Fichiers personnels
+*Notation360*
