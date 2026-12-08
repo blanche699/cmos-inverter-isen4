@@ -282,7 +282,7 @@ function drawCut(now){
     // LED du canal (5) sur la grille
     for (let i=0;i<5;i++){ const lit = strength > i/5; x.fillStyle = lit ? `rgba(244,211,94,${0.35+0.65*strength})` : "#4b515b"; x.beginPath(); x.arc(gX+15+i*30,88,6,0,7); x.fill(); }
     // porteurs : vitesse ∝ courant
-    const id = state.id, speed = t.reg==="off" ? 0 : 0.15 + 1.6*(id/imax);
+    const id = state.id, speed = (id/imax < 1e-4) ? 0 : 1.6*Math.min(1.2, id/imax);  // KAN-73 : aucun mouvement si Id = 0
     const arr = parts[t.k];
     x.fillStyle = t.col;
     for (const p of arr){

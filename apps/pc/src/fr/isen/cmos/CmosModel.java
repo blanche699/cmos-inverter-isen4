@@ -3,32 +3,60 @@ package fr.isen.cmos;
 /**
  * Modèle physique de l'inverseur CMOS (modèle quadratique + modulation de longueur de canal).
  * Même modèle que le firmware et l'application Android (voir PROTOCOLE.md).
+ *
+ * Deux usages :
+ *  - solve(vin)        : point d'équilibre (régime statique, courbe de transfert) ;
+ *  - at(vin, vout)     : état hors équilibre, utilisé pour la charge / décharge de la capacité de sortie.
  */
 public final class CmosModel {
     public enum Region { OFF("Bloqué"), LINEAR("Linéaire"), SATURATION("Saturé");
         public final String label; Region(String l) { label = l; } }
 
     public double vdd = 3.3, vtn = 0.7, vtp = 0.7, kn = 200e-6, kp = 200e-6, lambda = 0.05;
+    /** Capacité de charge en sortie (grilles suivantes + pistes), en farads. */
+    public double cl = 100e-15;
 
     /** Résultat d'un calcul pour une tension d'entrée donnée. */
     public static final class State {
-        public double vin, vout, id, vgs, vds, vsg, vsd;
+        public double vin, vout, id, idN, idP, vgs, vds, vsg, vsd;
         public Region regN, regP;
     }
 
-    private static double current(double vov, double vds, double k, double lam) {
-        if (vov <= 0) return 0;
+    static double current(double vov, double vds, double k, double lam) {
+        if (vov <= 0 || vds <= 0) return 0;
         if (vds < vov) return k * (vov * vds - vds * vds / 2) * (1 + lam * vds);
         return 0.5 * k * vov * vov * (1 + lam * vds);
     }
 
-    private static Region region(double vov, double vds) {
+    static Region region(double vov, double vds) {
         if (vov <= 0) return Region.OFF;
         return vds < vov ? Region.LINEAR : Region.SATURATION;
     }
 
+    /** Courant du NMOS et du PMOS pour un couple (Vin, Vout) quelconque. */
+    public double[] currents(double vin, double vout) {
+        double in = current(vin - vtn, vout, kn, lambda);
+        double ip = current((vdd - vin) - vtp, vdd - vout, kp, lambda);
+        return new double[] { in, ip };
+    }
+
+    /** État pour un Vout imposé (hors équilibre : la capacité se charge ou se décharge). */
+    public State at(double vin, double vout) {
+        vin = clamp(vin); vout = clamp(vout);
+        State s = new State();
+        s.vin = vin; s.vout = vout;
+        s.vgs = vin; s.vds = vout; s.vsg = vdd - vin; s.vsd = vdd - vout;
+        double[] i = currents(vin, vout);
+        s.idN = i[0]; s.idP = i[1];
+        s.id = (s.idN + s.idP) / 2;
+        s.regN = region(vin - vtn, vout);
+        s.regP = region((vdd - vin) - vtp, vdd - vout);
+        return s;
+    }
+
+    /** Point d'équilibre : le Vout pour lequel le courant du NMOS égale celui du PMOS. */
     public State solve(double vin) {
-        vin = Math.max(0, Math.min(vdd, vin));
+        vin = clamp(vin);
         double vovN = vin - vtn, vovP = (vdd - vin) - vtp, vout;
         if (vovN <= 0 && vovP <= 0) vout = vdd / 2;
         else if (vovN <= 0) vout = vdd;
@@ -42,14 +70,26 @@ public final class CmosModel {
             }
             vout = (a + b) / 2;
         }
-        State s = new State();
-        s.vin = vin; s.vout = vout;
-        s.vgs = vin; s.vds = vout; s.vsg = vdd - vin; s.vsd = vdd - vout;
-        double in = current(vovN, vout, kn, lambda), ip = current(vovP, vdd - vout, kp, lambda);
-        s.id = (in + ip) / 2;
-        s.regN = region(vovN, vout);
-        s.regP = region(vovP, vdd - vout);
-        return s;
+        return at(vin, vout);
+    }
+
+    /** dVout/dt (V/s) : le PMOS charge la capacité, le NMOS la décharge. */
+    public double dVoutDt(double vin, double vout) {
+        double[] i = currents(vin, vout);
+        return (i[1] - i[0]) / cl;
+    }
+
+    /** Courant de saturation maximal des deux transistors (référence pour les animations). */
+    public double iMaxSat() {
+        double n = 0.5 * kn * Math.max(0, vdd - vtn) * Math.max(0, vdd - vtn);
+        double p = 0.5 * kp * Math.max(0, vdd - vtp) * Math.max(0, vdd - vtp);
+        return Math.max(1e-12, Math.max(n, p));
+    }
+
+    /** Constante de temps caractéristique de la charge / décharge (s). */
+    public double tau() {
+        double iMin = 0.5 * Math.min(kn, kp) * Math.pow(Math.max(0.05, vdd - Math.max(vtn, vtp)), 2);
+        return cl * vdd / Math.max(1e-12, iMin);
     }
 
     /** Tension de basculement : Vout = Vin. */
@@ -58,6 +98,8 @@ public final class CmosModel {
         for (int k = 0; k < 50; k++) { double m = (a + b) / 2; if (solve(m).vout > m) a = m; else b = m; }
         return (a + b) / 2;
     }
+
+    private double clamp(double v) { return Math.max(0, Math.min(vdd, v)); }
 
     /** Lit une ligne "CMOS,<vin_mV>[,<vout_mV>]". Renvoie {vin, vout ou NaN} en volts, ou null. */
     public static double[] parse(String line) {

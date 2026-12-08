@@ -75,7 +75,8 @@ public final class InverterView extends View {
             p.setColor(str > i / 5f ? Color.argb((int) (90 + 165 * str), 244, 211, 94) : 0xFF4B515B);
             c.drawCircle(gX + 15 + i * 30, 86, 7, p);
         }
-        float speed = reg == CmosModel.Region.OFF ? 0 : (float) (0.15 + 1.6 * state.id / imax);
+        float speed = (float) (1.6 * Math.min(1.2, state.id / imax));   // KAN-73 : aucun mouvement si Id = 0 (plateaux)
+        if (speed < 1e-3f) speed = 0;
         p.setColor(n ? NMOS : PMOS);
         for (float[] q : n ? pn : pp) {
             if (str > 0) { q[0] += speed * dt; if (q[0] > 1) { q[0] -= 1; q[1] = (float) Math.random(); } }

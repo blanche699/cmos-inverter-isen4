@@ -5,6 +5,7 @@ import javax.swing.border.EmptyBorder;
 import javax.swing.border.TitledBorder;
 import java.awt.*;
 import java.awt.geom.Ellipse2D;
+import java.awt.geom.Path2D;
 import java.io.File;
 import java.io.PrintWriter;
 import java.nio.charset.StandardCharsets;
@@ -15,32 +16,59 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.Random;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
-/** Application PC du projet "CMOS Inverter Simulator & Scale Model" (ISEN4). */
+/**
+ * Application PC du projet "CMOS Inverter Simulator & Scale Model" (ISEN4).
+ *
+ * Version corrigée (30/11/2026) :
+ *  - les porteurs ne bougent que s'il y a du courant (plus de déplacement à Id = 0) ;
+ *  - pincement du canal côté drain en saturation ;
+ *  - bouton « Potentiomètre » (commande SET,POT) en mode carte ;
+ *  - envoi des commandes en arrière-plan (la fenêtre ne peut plus se figer) ;
+ *  - graduations rondes, légende de la jauge au-dessus des grilles ;
+ *  - paramètres du modèle réglables (Vth, kn, kp, C_L) ;
+ *  - mode « charge / décharge » : la capacité de sortie se charge par le PMOS et se décharge par le NMOS.
+ *
+ * Fusion v0.3 (08/12/2026) : tracé en direct de Vout = f(Vin), théorie à la demande, commandes carte
+ * SET,V / SET,SWEEP / MODE,SIM|MES et lecture des lignes INFO (synchronisation PC, téléphone, écran).
+ */
 public final class MainApp extends JFrame {
     static final Color NMOS = new Color(0x2F6FDF), PMOS = new Color(0xD6453D), CHANNEL = new Color(0xF4D35E),
-            OFF = new Color(0x8A93A3), LIN = new Color(0xE0A100), SAT = new Color(0x1F9D5A), ACCENT = new Color(0x2A5BD7);
-    static final DecimalFormat F2 = new DecimalFormat("0.00"), F1 = new DecimalFormat("0.0");
+            OFF = new Color(0x8A93A3), LIN = new Color(0xE0A100), SAT = new Color(0x1F9D5A), ACCENT = new Color(0x2A5BD7),
+            INK = new Color(0x1D2633);
+    static final DecimalFormat F2 = new DecimalFormat("0.00"), F1 = new DecimalFormat("0.0"), F3 = new DecimalFormat("0.000");
 
     final CmosModel model = new CmosModel();
     CmosModel.State state = model.solve(0);
-    /** Tracé : Vout par tranche de 20 mV de Vin, rempli au fil des mesures (ou de la simulation). */
-    final TreeMap<Integer, Double> trace = new TreeMap<>();
+    /** Tracé Vout = f(Vin) : Vout par tranche de 20 mV de Vin, rempli au fil des mesures (ou de la simulation). */
+    final TreeMap<Integer, Double> vtrace = new TreeMap<>();
+    double shownVout = Double.NaN;   // Vout mesuré par la carte (sinon : modèle)
     final JCheckBox theoryBox = new JCheckBox("Afficher la courbe théorique", false);
-    final JButton clearBtn = new JButton("Effacer le tracé"), potBtn = new JButton("Potentiomètre");
+    final JButton clearBtn = new JButton("Effacer le tracé");
     final JComboBox<String> boardMode = new JComboBox<>(new String[] { "Vout calculé (sans transistor)", "Vout mesuré (maquette, A1)" });
-    boolean boardModeUpdating = false;
+    boolean boardModeUpdating = false, sliderSync = false;
     String lastInfo = "";
-    boolean sliderSync = false;
     final List<String> recording = new ArrayList<>();
     boolean recordingOn = false;
     SerialLink link;
     Timer sweepTimer;
+    final ExecutorService sender = Executors.newSingleThreadExecutor(r -> { Thread t = new Thread(r, "serial-send"); t.setDaemon(true); return t; });
+
+    // ---- mode charge / décharge ----
+    boolean transientMode = false;
+    double tNs = 0, tpNs = Double.NaN, stepTarget = Double.NaN, windowNs = 1;
+    final List<double[]> trace = new ArrayList<>();   // {t_ns, vout, iN, iP}
 
     final JSlider vinSlider = new JSlider(0, 3300, 0);
-    final JLabel vinLbl = big("0.00 V"), voutLbl = big("3.30 V"), idLbl = val(""), vmLbl = val(""), srcLbl = val("Modèle");
+    final JLabel vinLbl = big("0.00 V"), voutLbl = big("3.30 V"), idLbl = val(""), vmLbl = val(""), srcLbl = val("Modèle"),
+            tpLbl = val("–"), slowLbl = val("");
     final JLabel regN = pill(), regP = pill(), vgsLbl = val(""), vdsLbl = val(""), vsgLbl = val(""), vsdLbl = val("");
-    final JButton levelBtn = new JButton("Niveau HAUT"), sweepBtn = new JButton("Balayage auto");
+    final JButton levelBtn = new JButton("Niveau HAUT"), sweepBtn = new JButton("Balayage auto"), potBtn = new JButton("Potentiomètre");
+    final JCheckBox transientBox = new JCheckBox("Charge / décharge de la capacité de sortie");
+    final JSpinner vthSp = spinner(0.7, 0.2, 1.5, 0.05), knSp = spinner(200, 20, 1000, 10), kpSp = spinner(200, 20, 1000, 10),
+            clSp = spinner(100, 10, 1000, 10);
     final JComboBox<String> modeBox = new JComboBox<>(new String[] { "Simulation", "Carte STM32 (port série / pont Bluetooth)" });
     final JTextField portField = new JTextField(SerialLink.isWindows() ? "COM3" : "/dev/ttyACM0", 10);
     final JButton connectBtn = new JButton("Connecter");
@@ -48,6 +76,7 @@ public final class MainApp extends JFrame {
     final JButton recBtn = new JButton("Enregistrer"), csvBtn = new JButton("Exporter CSV");
     final CutPanel cut = new CutPanel();
     final CurvePanel curve = new CurvePanel();
+    TitledBorder curveBorder;
 
     public static void main(String[] args) {
         try { UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName()); } catch (Exception ignored) { }
@@ -57,16 +86,18 @@ public final class MainApp extends JFrame {
     MainApp() {
         super("CMOS Inverter Simulator & Scale Model – Application PC");
         setDefaultCloseOperation(EXIT_ON_CLOSE);
-        setMinimumSize(new Dimension(1260, 780));
+        setMinimumSize(new Dimension(1260, 800));
 
         JPanel left = new JPanel(new GridLayout(2, 1, 0, 10));
         left.add(box("Coupe de l'inverseur CMOS planaire", cut));
-        left.add(box("Tracé Vout = f(Vin) : jaune = points tracés, bleu/vert = théorie (Vout, Id)", curve));
+        JPanel cb = box("Tracé Vout = f(Vin) : jaune = points tracés · bleu / vert = théorie (Vout, Id)", curve); curveBorder = (TitledBorder) cb.getBorder();
+        left.add(cb);
 
         JPanel right = new TrackingPanel();
         right.setLayout(new BoxLayout(right, BoxLayout.Y_AXIS));
         right.add(modePanel());
         right.add(vinPanel());
+        right.add(paramsPanel());
         right.add(transistorsPanel());
         right.add(measuresPanel());
         right.add(logPanel());
@@ -78,6 +109,7 @@ public final class MainApp extends JFrame {
         rs.setBorder(null);
         rs.setPreferredSize(new Dimension(460, 700));
         rs.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        rs.getVerticalScrollBar().setUnitIncrement(16);
         root.add(rs, BorderLayout.EAST);
         setContentPane(root);
         pack();
@@ -89,47 +121,114 @@ public final class MainApp extends JFrame {
             else if (!vinSlider.getValueIsAdjusting() && Math.abs(vinSlider.getValue() - state.vin * 1000) > 25) send("SET,V," + vinSlider.getValue());
         });
         levelBtn.addActionListener(e -> {
-            if (link != null) { send(state.vin > model.vdd / 2 ? "SET,LOW" : "SET,HIGH"); return; }
-            stopSweep(); setVin(state.vin > model.vdd / 2 ? 0 : model.vdd, Double.NaN);
+            double target = state.vin > model.vdd / 2 ? 0 : model.vdd;
+            if (link != null) { send(target > 0 ? "SET,HIGH" : "SET,LOW"); return; }
+            stopSweep(); setVin(target, Double.NaN);
         });
-        sweepBtn.addActionListener(e -> { if (link != null) send("SET,SWEEP"); else toggleSweep(); });
         potBtn.addActionListener(e -> { if (link != null) send("SET,POT"); });
+        sweepBtn.addActionListener(e -> { if (link != null) send("SET,SWEEP"); else toggleSweep(); });
         theoryBox.addActionListener(e -> curve.repaint());
-        clearBtn.addActionListener(e -> { trace.clear(); curve.repaint(); });
+        clearBtn.addActionListener(e -> { vtrace.clear(); curve.repaint(); });
         boardMode.addActionListener(e -> { if (link != null && !boardModeUpdating) send(boardMode.getSelectedIndex() == 0 ? "MODE,SIM" : "MODE,MES"); });
         connectBtn.addActionListener(e -> toggleConnection());
         modeBox.addActionListener(e -> updateMode());
+        transientBox.addActionListener(e -> setTransient(transientBox.isSelected()));
+        for (JSpinner sp : new JSpinner[] { vthSp, knSp, kpSp, clSp }) sp.addChangeListener(e -> applyParams());
         recBtn.addActionListener(e -> { recordingOn = !recordingOn; if (recordingOn) recording.clear();
             recBtn.setText(recordingOn ? "Arrêter (" + recording.size() + ")" : "Enregistrer"); });
         csvBtn.addActionListener(e -> exportCsv());
-        new Timer(30, e -> cut.step()).start();
+        new Timer(30, e -> tick(0.030)).start();
         updateMode();
+        applyParams();
         setVin(0, Double.NaN);
     }
 
     // ---------- état ----------
     void setVin(double vin, double measuredVout) {
-        state = model.solve(vin);
-        double shown = Double.isNaN(measuredVout) ? state.vout : measuredVout;
-        trace.put((int) Math.round(state.vin * 1000 / 20), shown);
+        double old = state.vin;
+        if (transientMode) {
+            // la sortie ne saute pas : elle évolue dans le temps (voir tick)
+            state = model.at(vin, state.vout);
+            if (Math.abs(state.vin - old) > model.vdd / 4) startTransition();
+        } else {
+            state = model.solve(vin);
+        }
+        shownVout = measuredVout;
+        if (!transientMode) vtrace.put((int) Math.round(state.vin * 1000 / 20), Double.isNaN(measuredVout) ? state.vout : measuredVout);
         if (recordingOn) {
             recording.add(LocalTime.now() + ";" + fmt(state.vin) + ";" + fmt(state.vout) + ";" + fmt(state.id) + ";"
                     + (Double.isNaN(measuredVout) ? "" : fmt(measuredVout)) + ";" + state.regN.label + ";" + state.regP.label);
             recBtn.setText("Arrêter (" + recording.size() + ")");
         }
+        if (!vinSlider.getValueIsAdjusting() && vinSlider.getValue() != (int) Math.round(state.vin * 1000)) { sliderSync = true; vinSlider.setValue((int) Math.round(state.vin * 1000)); sliderSync = false; }
+        refreshLabels();
+    }
+
+    void refreshLabels() {
         vinLbl.setText(F2.format(state.vin) + " V");
-        voutLbl.setText(F2.format(shown) + " V");
-        idLbl.setText(F1.format(state.id * 1e6) + " µA");
+        voutLbl.setText(F2.format(!transientMode && !Double.isNaN(shownVout) ? shownVout : state.vout) + " V");
+        if (transientMode) idLbl.setText("N " + F1.format(state.idN * 1e6) + " · P " + F1.format(state.idP * 1e6) + " µA");
+        else idLbl.setText(F1.format(state.id * 1e6) + " µA");
         vmLbl.setText(F2.format(model.switchingPoint()) + " V");
+        tpLbl.setText(transientMode ? (Double.isNaN(tpNs) ? "–" : F3.format(tpNs) + " ns") : "–");
         vgsLbl.setText(F2.format(state.vgs) + " V"); vdsLbl.setText(F2.format(state.vds) + " V");
         vsgLbl.setText(F2.format(state.vsg) + " V"); vsdLbl.setText(F2.format(state.vsd) + " V");
         style(regN, state.regN); style(regP, state.regP);
         levelBtn.setText(state.vin > model.vdd / 2 ? "Niveau BAS" : "Niveau HAUT");
-        if (!vinSlider.getValueIsAdjusting() && vinSlider.getValue() != (int) Math.round(state.vin * 1000)) { sliderSync = true; vinSlider.setValue((int) Math.round(state.vin * 1000)); sliderSync = false; }
         cut.repaint(); curve.repaint();
     }
 
     static String fmt(double d) { return String.valueOf(d).replace('.', ','); }
+
+    /** Appelé toutes les 30 ms : intégration de la charge / décharge, puis animation de la coupe. */
+    void tick(double realDt) {
+        if (transientMode) {
+            double simDt = realDt * nsPerSecond() * 1e-9;           // secondes simulées pendant ce pas
+            int n = 200; double h = simDt / n, v = state.vout, vin = state.vin;
+            for (int i = 0; i < n; i++) v = Math.max(0, Math.min(model.vdd, v + h * model.dVoutDt(vin, v)));
+            double before = state.vout, t0 = tNs;
+            state = model.at(vin, v);
+            tNs += simDt * 1e9;
+            if (!Double.isNaN(stepTarget) && Double.isNaN(tpNs)
+                    && ((before - model.vdd / 2) * (v - model.vdd / 2) <= 0) && before != v)
+                tpNs = t0 + (tNs - t0) * (before - model.vdd / 2) / (before - v);   // interpolation du passage à Vdd/2
+            if (tNs <= windowNs) trace.add(new double[] { tNs, state.vout, state.idN, state.idP });
+            refreshLabels();
+        }
+        cut.step();
+    }
+
+    /** Ralenti : une transition de ~3 constantes de temps dure environ 3,5 s à l'écran. */
+    double nsPerSecond() { return model.tau() * 1e9 / 1.2; }
+
+    void startTransition() {
+        trace.clear(); tNs = 0; tpNs = Double.NaN; stepTarget = state.vin;
+        windowNs = 4.5 * model.tau() * 1e9;
+        trace.add(new double[] { 0, state.vout, state.idN, state.idP });
+    }
+
+    void setTransient(boolean on) {
+        transientMode = on;
+        trace.clear(); tNs = 0; tpNs = Double.NaN; stepTarget = Double.NaN; windowNs = 4.5 * model.tau() * 1e9;
+        if (!on) state = model.solve(state.vin);
+        curveBorder.setTitle(on ? "Charge / décharge : Vout(t) (noir), courant PMOS (rouge), courant NMOS (bleu)"
+                : "Tracé Vout = f(Vin) : jaune = points tracés · bleu / vert = théorie (Vout, Id)");
+        slowLbl.setText(on ? "Ralenti : 1 s à l'écran = " + F3.format(nsPerSecond()) + " ns. Utilisez « Niveau HAUT / BAS »." : "");
+        ((JComponent) curve.getParent()).repaint();
+        refreshLabels();
+    }
+
+    void applyParams() {
+        double vth = ((Number) vthSp.getValue()).doubleValue();
+        model.vtn = vth; model.vtp = vth;
+        model.kn = ((Number) knSp.getValue()).doubleValue() * 1e-6;
+        model.kp = ((Number) kpSp.getValue()).doubleValue() * 1e-6;
+        model.cl = ((Number) clSp.getValue()).doubleValue() * 1e-15;
+        if (link == null) vtrace.clear();   // nouveaux paramètres : on retrace la courbe
+        if (transientMode) { windowNs = Math.max(windowNs, 4.5 * model.tau() * 1e9);
+            slowLbl.setText("Ralenti : 1 s à l'écran = " + F3.format(nsPerSecond()) + " ns. Utilisez « Niveau HAUT / BAS »."); }
+        setVin(state.vin, Double.NaN);
+    }
 
     void toggleSweep() {
         if (sweepTimer != null) { stopSweep(); return; }
@@ -174,6 +273,7 @@ public final class MainApp extends JFrame {
         updateMode();
     }
 
+    /** Ligne d'état de la carte : INFO,<SIM|MES>,<SWEEP|POT|HIGH|LOW|FIXE>. */
     void onInfo(String[] f) {
         if (f.length < 3) return;
         boolean sim = f[1].equals("SIM");
@@ -182,23 +282,36 @@ public final class MainApp extends JFrame {
         boardModeUpdating = true; boardMode.setSelectedIndex(sim ? 0 : 1); boardModeUpdating = false;
     }
 
+    /** Envoi hors de l'interface : sous Windows, une écriture peut attendre la fin d'une lecture en cours. */
     void send(String cmd) {
-        try { link.send(cmd); logLine("→ " + cmd); } catch (Exception e) { logLine("Envoi impossible : " + e.getMessage()); }
+        final SerialLink l = link;
+        if (l == null) return;
+        logLine("→ " + cmd);
+        sender.submit(() -> {
+            try { l.send(cmd); }
+            catch (Exception e) { SwingUtilities.invokeLater(() -> logLine("Envoi impossible : " + e.getMessage())); }
+        });
     }
 
     void logLine(String s) { log.append(s + "\n"); log.setCaretPosition(log.getDocument().getLength()); }
 
     void exportCsv() {
         JFileChooser fc = new JFileChooser();
-        fc.setSelectedFile(new File(recording.isEmpty() ? "courbe_modele_cmos.csv" : "mesures_cmos.csv"));
+        boolean tr = transientMode && trace.size() > 1 && recording.isEmpty();
+        fc.setSelectedFile(new File(tr ? "charge_decharge_cmos.csv" : recording.isEmpty() ? "courbe_modele_cmos.csv" : "mesures_cmos.csv"));
         if (fc.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) return;
         try (PrintWriter w = new PrintWriter(fc.getSelectedFile(), StandardCharsets.UTF_8)) {
             w.print('﻿');
-            w.println("horodatage;vin_V;vout_modele_V;id_A;vout_mesure_V;regime_NMOS;regime_PMOS");
-            if (!recording.isEmpty()) recording.forEach(w::println);
-            else for (int i = 0; i <= 200; i++) {
-                CmosModel.State s = model.solve(model.vdd * i / 200);
-                w.println(";" + fmt(s.vin) + ";" + fmt(s.vout) + ";" + fmt(s.id) + ";;" + s.regN.label + ";" + s.regP.label);
+            if (tr) {
+                w.println("t_ns;vout_V;i_NMOS_A;i_PMOS_A");
+                for (double[] p : trace) w.println(fmt(p[0]) + ";" + fmt(p[1]) + ";" + fmt(p[2]) + ";" + fmt(p[3]));
+            } else {
+                w.println("horodatage;vin_V;vout_modele_V;id_A;vout_mesure_V;regime_NMOS;regime_PMOS");
+                if (!recording.isEmpty()) recording.forEach(w::println);
+                else for (int i = 0; i <= 200; i++) {
+                    CmosModel.State s = model.solve(model.vdd * i / 200);
+                    w.println(";" + fmt(s.vin) + ";" + fmt(s.vout) + ";" + fmt(s.id) + ";;" + s.regN.label + ";" + s.regP.label);
+                }
             }
             logLine("CSV enregistré : " + fc.getSelectedFile().getName());
         } catch (Exception e) { logLine("Export impossible : " + e.getMessage()); }
@@ -216,18 +329,29 @@ public final class MainApp extends JFrame {
     }
     JPanel vinPanel() {
         JPanel p = section("Commande de Vin");
-        vinSlider.setMajorTickSpacing(1100); vinSlider.setPaintTicks(true);
+        vinSlider.setMajorTickSpacing(500); vinSlider.setPaintTicks(true); vinSlider.setAlignmentX(0);
         p.add(vinSlider);
         JPanel r = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 2));
         r.add(new JLabel("Vin =")); r.add(vinLbl); r.add(levelBtn); r.add(sweepBtn);
-        p.add(r);
-        JPanel r2 = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 2)); r2.setAlignmentX(0);
-        r2.add(potBtn); r2.add(clearBtn); p.add(r2);
-        JPanel r3 = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 2)); r3.setAlignmentX(0);
-        r3.add(new JLabel("Carte :")); r3.add(boardMode); p.add(r3);
-        JPanel r4 = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 2)); r4.setAlignmentX(0);
-        r4.add(theoryBox); p.add(r4);
-        p.add(note("Avec la carte : le curseur envoie SET,V, le balayage SET,SWEEP. La carte renvoie la mesure à tous les écrans (PC, téléphone, écran 4,3\")."));
+        r.setAlignmentX(0); p.add(r);
+        JPanel r2 = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 2));
+        r2.add(potBtn); r2.add(clearBtn);
+        r2.setAlignmentX(0); p.add(r2);
+        JPanel r3 = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 2));
+        r3.add(new JLabel("Carte :")); r3.add(boardMode); r3.setAlignmentX(0); p.add(r3);
+        theoryBox.setAlignmentX(0); p.add(theoryBox);
+        p.add(note("Avec la carte : le curseur envoie SET,V, le balayage SET,SWEEP, « Potentiomètre » SET,POT. La carte renvoie la mesure à tous les écrans (PC, téléphone, écran 4,3\")."));
+        transientBox.setAlignmentX(0); p.add(transientBox);
+        p.add(slowLbl);
+        return p;
+    }
+    JPanel paramsPanel() {
+        JPanel p = section("Paramètres du modèle");
+        JPanel g = new JPanel(new GridLayout(0, 4, 6, 4));
+        g.add(new JLabel("Vth (V)")); g.add(vthSp); g.add(new JLabel("C_L (fF)")); g.add(clSp);
+        g.add(new JLabel("kn (µA/V²)")); g.add(knSp); g.add(new JLabel("kp (µA/V²)")); g.add(kpSp);
+        g.setAlignmentX(0); p.add(g);
+        p.add(note("kp &lt; kn : PMOS plus faible (trous moins mobiles) → VM baisse et la charge devient plus lente que la décharge."));
         return p;
     }
     JPanel transistorsPanel() {
@@ -243,8 +367,9 @@ public final class MainApp extends JFrame {
         JPanel p = section("Mesures");
         JPanel g = new JPanel(new GridLayout(0, 2, 6, 4));
         g.add(new JLabel("Vout")); g.add(voutLbl);
-        g.add(new JLabel("Courant Id")); g.add(idLbl);
+        g.add(new JLabel("Courant")); g.add(idLbl);
         g.add(new JLabel("Seuil de basculement VM")); g.add(vmLbl);
+        g.add(new JLabel("Temps de propagation (50 %)")); g.add(tpLbl);
         g.add(new JLabel("Source des données")); g.add(srcLbl);
         p.add(g);
         JPanel r = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 2)); r.add(recBtn); r.add(csvBtn); p.add(r);
@@ -271,6 +396,7 @@ public final class MainApp extends JFrame {
     static JLabel big(String t) { JLabel l = new JLabel(t); l.setFont(new Font(Font.MONOSPACED, Font.BOLD, 20)); return l; }
     static JLabel val(String t) { JLabel l = new JLabel(t); l.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 13)); return l; }
     static JLabel pill() { JLabel l = new JLabel(" ", SwingConstants.CENTER); l.setOpaque(true); l.setForeground(Color.WHITE); l.setFont(l.getFont().deriveFont(Font.BOLD)); return l; }
+    static JSpinner spinner(double v, double min, double max, double step) { JSpinner s = new JSpinner(new SpinnerNumberModel(v, min, max, step)); return s; }
     static Color color(CmosModel.Region r) { return r == CmosModel.Region.OFF ? OFF : r == CmosModel.Region.LINEAR ? LIN : SAT; }
     static void style(JLabel l, CmosModel.Region r) { l.setText(r.label); l.setBackground(color(r)); }
     static JLabel note(String t) { JLabel l = new JLabel("<html><div style='width:330px'><small>" + t + "</small></div></html>"); l.setForeground(Color.GRAY); l.setAlignmentX(0); return l; }
@@ -288,18 +414,33 @@ public final class MainApp extends JFrame {
         return p;
     }
 
+    /** Pas de graduation « rond » (1, 2, 2,5 ou 5 × 10^n) pour environ n intervalles. */
+    static double niceStep(double range, int n) {
+        double raw = range / Math.max(1, n), mag = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / mag;
+        double nf = f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10;
+        return nf * mag;
+    }
+    static String tickLabel(double v) { return Math.abs(v - Math.round(v)) < 1e-9 ? String.valueOf(Math.round(v)) : new DecimalFormat("0.##").format(v); }
+
     // ---------- coupe animée ----------
     final class CutPanel extends JPanel {
         final double[][] pn = new double[40][2], pp = new double[40][2];
         CutPanel() { Random r = new Random(1); for (int i = 0; i < 40; i++) { pn[i][0] = r.nextDouble(); pn[i][1] = r.nextDouble(); pp[i][0] = r.nextDouble(); pp[i][1] = r.nextDouble(); }
             setPreferredSize(new Dimension(760, 300)); setBackground(Color.WHITE); }
-        void step() {
-            double imax = model.solve(model.switchingPoint()).id; if (imax <= 0) imax = 1;
-            move(pn, state.regN, state.vgs - model.vtn, imax); move(pp, state.regP, state.vsg - model.vtp, imax); repaint();
+
+        /** Courant de référence pour la vitesse : pic statique, ou courant de saturation en mode charge / décharge. */
+        double iRef() {
+            double i = transientMode ? model.iMaxSat() : model.solve(model.switchingPoint()).id;
+            return i <= 0 ? 1 : i;
         }
-        void move(double[][] ps, CmosModel.Region reg, double ov, double imax) {
-            if (reg == CmosModel.Region.OFF || ov <= 0) return;
-            double speed = 0.15 + 1.6 * state.id / imax;
+        void step() {
+            double ref = iRef();
+            move(pn, state.idN / ref); move(pp, state.idP / ref); repaint();
+        }
+        /** Vitesse proportionnelle au courant du transistor : aucun déplacement si le courant est nul. */
+        void move(double[][] ps, double iRel) {
+            if (iRel <= 1e-4) return;
+            double speed = 1.6 * Math.min(1.2, iRel);
             for (double[] p : ps) { p[0] += speed * 0.03; if (p[0] > 1) { p[0] -= 1; p[1] = Math.random(); } }
         }
         @Override protected void paintComponent(Graphics g0) {
@@ -309,23 +450,60 @@ public final class MainApp extends JFrame {
             g.translate((getWidth() - 1000 * s) / 2, 0); g.scale(s, s);
             g.setColor(new Color(0xC9CED8)); g.fillRect(20, 150, 960, 130);
             g.setColor(new Color(0xE7C3BF)); g.fillRect(520, 150, 440, 95);
-            g.setColor(new Color(0x1D2633)); g.setFont(new Font("SansSerif", Font.BOLD, 15));
+            g.setColor(INK); g.setFont(new Font("SansSerif", Font.BOLD, 15));
             g.drawString("Substrat P", 40, 268); g.drawString("Caisson N", 840, 236);
             drawT(g, 80, true); drawT(g, 580, false);
             g.setColor(Color.DARK_GRAY); g.setFont(new Font("SansSerif", Font.BOLD, 14));
             center(g, "Drains reliés : Vout = " + F2.format(state.vout) + " V", 500, 30);
             center(g, "Grilles reliées : Vin = " + F2.format(state.vin) + " V", 500, 296);
+            if (transientMode) drawCapacitor(g);
+        }
+        /** Jauge de la capacité de sortie : se remplit pendant la charge (PMOS), se vide pendant la décharge (NMOS). */
+        void drawCapacitor(Graphics2D g) {
+            int x = 455, y = 52, w = 90, h = 14;
+            g.setColor(new Color(0xEEF1F5)); g.fillRect(x, y, w, h);
+            double f = state.vout / model.vdd;
+            g.setColor(state.idP > state.idN * 1.01 ? PMOS : state.idN > state.idP * 1.01 ? NMOS : new Color(0x6B717C));
+            g.fillRect(x, y, (int) Math.round(w * f), h);
+            g.setColor(new Color(0x6B717C)); g.drawRect(x, y, w, h);
+            g.setFont(new Font("SansSerif", Font.PLAIN, 12)); g.setColor(Color.DARK_GRAY);
+            String what = state.idP > state.idN * 1.01 ? "charge (PMOS)" : state.idN > state.idP * 1.01 ? "décharge (NMOS)" : "stable";
+            center(g, "C_L " + Math.round(f * 100) + " % – " + what, 500, 84);
         }
         void center(Graphics2D g, String t, int x, int y) { g.drawString(t, x - g.getFontMetrics().stringWidth(t) / 2, y); }
+
+        /**
+         * Épaisseur du canal le long de la grille (u = 0 côté source, 1 côté drain), proportionnelle à la charge
+         * d'inversion Vov − V(x). En linéaire elle diminue vers le drain ; en saturation le canal est pincé avant le drain.
+         */
+        double thickness(double u, double ov, double vds, double str) {
+            if (ov <= 0) return 0;
+            double t0 = 6 + 10 * str;
+            double r = Math.min(1, vds / ov);                    // 1 = pincement
+            if (r < 1) return t0 * Math.sqrt(Math.max(0, 1 - r * u));
+            double up = 0.86;                                    // point de pincement
+            return u <= up ? t0 * Math.sqrt(Math.max(0.04, 1 - u / up)) : 0;
+        }
+
         void drawT(Graphics2D g, int x0, boolean n) {
             int sX = x0, dX = x0 + 260, gX = x0 + 110, gW = 150;
             Color col = n ? NMOS : PMOS; CmosModel.Region reg = n ? state.regN : state.regP;
             double ov = n ? state.vgs - model.vtn : state.vsg - model.vtp;
+            double vds = n ? state.vds : state.vsd;
             double str = Math.max(0, Math.min(1, ov / (model.vdd - model.vtn)));
             g.setColor(n ? new Color(0x9DB8EF) : new Color(0xF2A7A1)); g.fillRect(sX, 150, 110, 40); g.fillRect(dX, 150, 110, 40);
-            g.setColor(new Color(0x1D2633)); g.setFont(new Font("SansSerif", Font.PLAIN, 13));
+            g.setColor(INK); g.setFont(new Font("SansSerif", Font.PLAIN, 13));
             g.drawString(n ? "n+" : "p+", sX + 45, 175); g.drawString(n ? "n+" : "p+", dX + 45, 175);
-            if (str > 0) { g.setColor(new Color(244, 211, 94, (int) (80 + 175 * str))); g.fillRect(gX, 150, gW, (int) (6 + 10 * str)); }
+            if (str > 0) {   // canal d'inversion, avec pincement côté drain en saturation
+                Path2D.Double ch = new Path2D.Double(); ch.moveTo(gX, 150);
+                for (int i = 0; i <= 40; i++) { double u = i / 40.0; ch.lineTo(gX + u * gW, 150 + thickness(u, ov, vds, str)); }
+                ch.lineTo(gX + gW, 150); ch.closePath();
+                g.setColor(new Color(244, 211, 94, (int) (80 + 175 * str))); g.fill(ch);
+                if (reg == CmosModel.Region.SATURATION) {
+                    g.setColor(new Color(0x8A6D00)); g.setFont(new Font("SansSerif", Font.PLAIN, 11));
+                    g.drawString("pincement", gX + gW - 52, 205);
+                }
+            }
             g.setColor(new Color(0xF4ECC2)); g.fillRect(gX, 140, gW, 10);
             g.setColor(new Color(0x6B717C)); g.fillRect(gX, 100, gW, 40);
             g.setColor(Color.WHITE); g.setFont(new Font("SansSerif", Font.BOLD, 13)); g.drawString("Grille", gX + 55, 125);
@@ -335,16 +513,24 @@ public final class MainApp extends JFrame {
             g.setColor(col); g.setFont(new Font("SansSerif", Font.BOLD, 16)); g.drawString(n ? "NMOS" : "PMOS", x0 + 140, 60);
             g.setColor(color(reg)); g.fill(new Ellipse2D.Double(x0 + 210, 46, 18, 18));
             g.setColor(Color.DARK_GRAY); g.setFont(new Font("SansSerif", Font.PLAIN, 13)); g.drawString(reg.label, x0 + 234, 60);
-            for (int i = 0; i < 5; i++) {
+            for (int i = 0; i < 5; i++) {   // jauge de commande de grille (= rubans LED du canal sur la maquette)
                 g.setColor(str > i / 5.0 ? new Color(244, 211, 94, (int) (90 + 165 * str)) : new Color(0x4B515B));
                 g.fill(new Ellipse2D.Double(gX + 9 + i * 30, 80, 12, 12));
             }
+            g.setColor(Color.GRAY); g.setFont(new Font("SansSerif", Font.PLAIN, 11));
+            g.drawString(n ? "VGS − Vth" : "VSG − |Vtp|", gX - 72, 91);
             g.setColor(col);
             for (double[] p : n ? pn : pp) {
                 double xx = sX + 55 + p[0] * (dX - sX);
                 boolean inChan = xx > gX && xx < gX + gW;
-                if (str <= 0 && inChan) continue;
-                double yy = inChan ? 152 + p[1] * (4 + 10 * str) : 155 + p[1] * 30;
+                double yy;
+                if (inChan) {
+                    double th = thickness((xx - gX) / gW, ov, vds, str);
+                    if (th <= 0.5) {   // zone de charge d'espace après le pincement : les porteurs la traversent
+                        if (str <= 0) continue;
+                        yy = 152 + p[1] * 3;
+                    } else yy = 151 + p[1] * Math.max(1, th - 2);
+                } else yy = 155 + p[1] * 30;
                 g.fill(new Ellipse2D.Double(xx - 3, yy - 3, 6.4, 6.4));
             }
         }
@@ -356,42 +542,98 @@ public final class MainApp extends JFrame {
         @Override protected void paintComponent(Graphics g0) {
             super.paintComponent(g0);
             Graphics2D g = (Graphics2D) g0; g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            int L = 50, R = 60, T = 12, B = 34, w = getWidth(), h = getHeight(), pw = w - L - R, ph = h - T - B;
+            if (transientMode) paintTransient(g); else paintStatic(g);
+        }
+
+        void axes(Graphics2D g, int L, int T, int pw, int ph, double xmax, double sx, double y1max, double y2max, double s2, String xl, String y1l, String y2l, int w, int h) {
+            g.setFont(new Font("SansSerif", Font.PLAIN, 11));
+            double sy = 0.5;
+            for (double v = 0; v <= xmax + 1e-9; v += sx) {
+                int x = L + (int) (v / xmax * pw);
+                g.setColor(new Color(0xE3E7EE)); g.drawLine(x, T, x, T + ph);
+                g.setColor(Color.GRAY); String t = tickLabel(v); g.drawString(t, x - g.getFontMetrics().stringWidth(t) / 2, T + ph + 15);
+            }
+            for (double v = 0; v <= y1max + 1e-9; v += sy) {
+                int y = T + ph - (int) (v / y1max * ph);
+                g.setColor(new Color(0xE3E7EE)); g.drawLine(L, y, L + pw, y);
+                g.setColor(Color.GRAY); String t = tickLabel(v); g.drawString(t, L - 6 - g.getFontMetrics().stringWidth(t), y + 4);
+            }
+            for (double v = 0; v <= y2max + 1e-9; v += s2) {
+                int y = T + ph - (int) (v / y2max * ph);
+                g.setColor(Color.GRAY); g.drawString(tickLabel(v), L + pw + 6, y + 4);
+            }
+            g.drawString(xl, L + pw / 2 - g.getFontMetrics().stringWidth(xl) / 2, h - 4);
+            g.drawString(y1l, 4, T + 10); g.drawString(y2l, w - 54, T + 10);
+        }
+
+        void paintStatic(Graphics2D g) {
+            int L = 50, R = 60, T = 14, B = 34, w = getWidth(), h = getHeight(), pw = w - L - R, ph = h - T - B;
             int N = 200; double[] vx = new double[N + 1], vo = new double[N + 1], ii = new double[N + 1]; double imax = 0;
             for (int i = 0; i <= N; i++) { CmosModel.State s = model.solve(model.vdd * i / N); vx[i] = s.vin; vo[i] = s.vout; ii[i] = s.id; imax = Math.max(imax, s.id); }
-            imax = imax * 1.15; if (imax <= 0) imax = 1;
-            g.setFont(new Font("SansSerif", Font.PLAIN, 11));
-            for (int k = 0; k <= 5; k++) {
-                double v = model.vdd * k / 5; int x = L + (int) (v / model.vdd * pw), y = T + ph - (int) (v / model.vdd * ph);
-                g.setColor(new Color(0xE3E7EE)); g.drawLine(x, T, x, T + ph); g.drawLine(L, y, L + pw, y);
-                g.setColor(Color.GRAY); g.drawString(F1.format(v), x - 8, T + ph + 15); g.drawString(F1.format(v), L - 28, y + 4);
-                g.drawString(String.valueOf(Math.round(imax * 1e6 * k / 5)), L + pw + 6, T + ph - (int) (ph * k / 5.0) + 4);
-            }
-            g.drawString("Vin (V)", L + pw / 2 - 15, h - 4); g.drawString("Vout (V)", 4, T + 10); g.drawString("Id (µA)", w - 50, T + 10);
+            double step = niceStep(imax * 1e6 * 1.1, 5);
+            double imaxUa = Math.max(step, Math.ceil(imax * 1e6 * 1.05 / step) * step);
+            double ymax = Math.ceil(model.vdd / 0.5) * 0.5;
+            axes(g, L, T, pw, ph, model.vdd, 0.5, ymax, imaxUa, step, "Vin (V)", "Vout (V)", "Id (µA)", w, h);
             g.setStroke(new BasicStroke(2f));
             if (theoryBox.isSelected()) {
-                g.setColor(SAT); poly(g, vx, ii, imax, L, T, pw, ph, true);
-                g.setColor(ACCENT); poly(g, vx, vo, model.vdd, L, T, pw, ph, true);
+                g.setColor(SAT); poly(g, vx, ii, 1e-6 * imaxUa, model.vdd, L, T, pw, ph);
+                g.setColor(ACCENT); poly(g, vx, vo, ymax, model.vdd, L, T, pw, ph);
+                g.setColor(PMOS);
+                g.fill(new Ellipse2D.Double(L + state.vin / model.vdd * pw - 4.5, T + ph - state.id / (1e-6 * imaxUa) * ph - 4.5, 9, 9));
             }
-            // tracé : points voisins reliés (trou de plus de 3 tranches = pas de trait)
+            // tracé en direct : points voisins reliés (pas de trait au-dessus d'un trou de plus de 3 tranches)
             g.setColor(LIN); g.setStroke(new BasicStroke(3f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
             Map.Entry<Integer, Double> prev = null;
-            for (Map.Entry<Integer, Double> e : trace.entrySet()) {
-                int x = L + (int) (e.getKey() * 0.020 / model.vdd * pw), y = T + ph - (int) (e.getValue() / model.vdd * ph);
+            for (Map.Entry<Integer, Double> e : vtrace.entrySet()) {
+                int x = L + (int) (e.getKey() * 0.020 / model.vdd * pw), y = T + ph - (int) (e.getValue() / ymax * ph);
                 if (prev != null && e.getKey() - prev.getKey() <= 3)
-                    g.drawLine(L + (int) (prev.getKey() * 0.020 / model.vdd * pw), T + ph - (int) (prev.getValue() / model.vdd * ph), x, y);
+                    g.drawLine(L + (int) (prev.getKey() * 0.020 / model.vdd * pw), T + ph - (int) (prev.getValue() / ymax * ph), x, y);
                 g.fill(new Ellipse2D.Double(x - 2.5, y - 2.5, 5, 5));
                 prev = e;
             }
-            g.setColor(PMOS);
-            Double cur = trace.get((int) Math.round(state.vin * 1000 / 20));
+            Double cur = vtrace.get((int) Math.round(state.vin * 1000 / 20));
             double cy = cur != null ? cur : state.vout;
-            g.fill(new Ellipse2D.Double(L + state.vin / model.vdd * pw - 6, T + ph - cy / model.vdd * ph - 6, 12, 12));
-            if (trace.isEmpty() && !theoryBox.isSelected()) { g.setColor(Color.GRAY); g.drawString("Bougez Vin (curseur, balayage ou potentiomètre) : la courbe se trace ici", L + 20, T + 30); }
+            g.setColor(PMOS);
+            g.fill(new Ellipse2D.Double(L + state.vin / model.vdd * pw - 6, T + ph - cy / ymax * ph - 6, 12, 12));
+            if (vtrace.size() < 2 && !theoryBox.isSelected()) {
+                g.setColor(Color.GRAY); g.setFont(new Font("SansSerif", Font.PLAIN, 13));
+                g.drawString("Bougez Vin (curseur, balayage ou potentiomètre) : la courbe se trace ici", L + 20, T + 30);
+            }
         }
-        void poly(Graphics2D g, double[] x, double[] y, double ymax, int L, int T, int pw, int ph, boolean b) {
+
+        void paintTransient(Graphics2D g) {
+            int L = 50, R = 60, T = 14, B = 34, w = getWidth(), h = getHeight(), pw = w - L - R, ph = h - T - B;
+            double xmax = windowNs, ymax = Math.ceil(model.vdd / 0.5) * 0.5;
+            double imax = model.iMaxSat() * 1e6, step = niceStep(imax * 1.1, 5);
+            double imaxUa = Math.max(step, Math.ceil(imax * 1.05 / step) * step);
+            axes(g, L, T, pw, ph, xmax, niceStep(xmax, 6), ymax, imaxUa, step, "Temps (ns)", "Vout (V)", "I (µA)", w, h);
+            if (trace.size() < 2) {
+                g.setColor(Color.GRAY); g.setFont(new Font("SansSerif", Font.PLAIN, 13));
+                String t = "Cliquez sur « Niveau HAUT » ou « Niveau BAS » pour faire basculer Vin.";
+                g.drawString(t, L + pw / 2 - g.getFontMetrics().stringWidth(t) / 2, T + ph / 2);
+                return;
+            }
+            int n = trace.size(); double[] tx = new double[n], vo = new double[n], in = new double[n], ip = new double[n];
+            for (int i = 0; i < n; i++) { double[] p = trace.get(i); tx[i] = p[0]; vo[i] = p[1]; in[i] = p[2] * 1e6; ip[i] = p[3] * 1e6; }
+            g.setStroke(new BasicStroke(2f));
+            g.setColor(PMOS); poly(g, tx, ip, imaxUa, xmax, L, T, pw, ph);
+            g.setColor(NMOS); g.setStroke(new BasicStroke(2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1f, new float[] { 6, 4 }, 0));
+            poly(g, tx, in, imaxUa, xmax, L, T, pw, ph);
+            g.setStroke(new BasicStroke(2.2f)); g.setColor(INK); poly(g, tx, vo, ymax, xmax, L, T, pw, ph);
+            int yh = T + ph - (int) (model.vdd / 2 / ymax * ph);
+            g.setColor(new Color(0xB0B6C0)); g.setStroke(new BasicStroke(1f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 1f, new float[] { 3, 3 }, 0));
+            g.drawLine(L, yh, L + pw, yh);
+            g.setFont(new Font("SansSerif", Font.PLAIN, 11)); g.drawString("Vdd / 2", L + 4, yh - 4);
+            if (!Double.isNaN(tpNs)) {
+                int xp = L + (int) (tpNs / xmax * pw);
+                g.drawLine(xp, T, xp, T + ph);
+                g.setColor(Color.DARK_GRAY); g.drawString("tp = " + F3.format(tpNs) + " ns", xp + 4, T + 12);
+            }
+        }
+
+        void poly(Graphics2D g, double[] x, double[] y, double ymax, double xmax, int L, int T, int pw, int ph) {
             int n = x.length; int[] px = new int[n], py = new int[n];
-            for (int i = 0; i < n; i++) { px[i] = L + (int) (x[i] / model.vdd * pw); py[i] = T + ph - (int) (y[i] / ymax * ph); }
+            for (int i = 0; i < n; i++) { px[i] = L + (int) (x[i] / xmax * pw); py[i] = T + ph - (int) (Math.min(y[i], ymax) / ymax * ph); }
             g.drawPolyline(px, py, n);
         }
     }
