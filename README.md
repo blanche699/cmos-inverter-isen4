@@ -69,4 +69,4 @@ Les trois affichages sont donc toujours synchronisés. Le détail des messages e
 | Application Android | À compiler dans Android Studio et à tester en Bluetooth |
 | Écran H750 | Code prêt, à intégrer |
 
-Avant de contribuer, lire **[CONTRIBUTING.md](CONTRIBUTING.md)** : il explique comment travailler à trois sans se marcher dessus.
+Le dépôt est public : le client et l'équipe pédagogique peuvent suivre l'avancement ici à tout moment. Avant de contribuer, lire **[CONTRIBUTING.md](CONTRIBUTING.md)** : il explique comment travailler à trois sans se marcher dessus.
