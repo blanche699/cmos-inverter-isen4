@@ -39,7 +39,9 @@ async function build(lang) {
     if (!dark) {
       sl.addText(s.title, { placeholder: "title" });
       sl.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: 0.4, y: 0.1, w: 0.12, h: 0.12, rectRadius: 0.06, fill: { color: C.amber }, line: { color: C.amber } });
-      sl.addText(s.section.toUpperCase(), { x: 0.58, y: 0.04, w: 6, h: 0.24, fontFace: BF, fontSize: 9, bold: true, color: C.grey, charSpacing: 2, margin: 0, isTextBox: true });
+      sl.addText(s.section.toUpperCase(), { x: 0.58, y: 0.04, w: 4.2, h: 0.24, fontFace: BF, fontSize: 9, bold: true, color: C.grey, charSpacing: 2, margin: 0, isTextBox: true });
+      sl.addText((lang === "en" ? "Speaker: " : "Présente : ") + s.who, { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.11, x: 5.6, y: 0.05, w: 2.4, h: 0.24,
+        fill: { color: "FFF4D6" }, line: { color: C.amber, width: 0.75 }, fontFace: BF, fontSize: 9.5, bold: true, color: C.navy, align: "center", valign: "middle", margin: 0 });
     }
     const links = s.links || [];
     // link chips (bottom)
@@ -113,11 +115,71 @@ async function build(lang) {
       sl.addTable(rows, { x: 0.4, y: y0, w: 9.2, colW: W, fontFace: BF, fontSize: s.smart ? 11 : 10, border: { type: "solid", pt: 0.5, color: C.line }, valign: "middle", margin: 0.05 });
       sl.addText(s.foot, { x: 0.4, y: 4.38, w: 9.2, h: 0.42, fontFace: BF, fontSize: 10.5, italic: true, color: C.grey, margin: 0, isTextBox: true });
     }
-    if (s.kind === "image" || s.kind === "risk") {
-      const big = s.kind === "image" && s.img.startsWith("gantt");
-      const iw = big ? 6.6 : (s.kind === "risk" ? 5.4 : 6.9);
-      sl.addImage(await fit(s.img, 0.4, 1.0, iw, 3.75));
-      bullets(s.side, { x: 0.6 + iw, y: 1.05, w: 9.6 - (0.6 + iw), h: 3.7, fontSize: 11.5 });
+    if (s.kind === "image" && s.img.startsWith("wbs")) {
+      const W = require("./img/wbs.json"), OC = { donald: "3B6FB6", yahn: "2E8B57", adel: "D9822B", team: "7B5EA7", louis: "888888" };
+      const groups = W.filter(w => !w.c.includes("."));
+      const cw = 1.47, gap = (9.2 - 6 * cw) / 5;
+      groups.forEach((g, i) => {
+        const x = 0.4 + i * (cw + gap);
+        sl.addText([{ text: g.c + "  " + g[lang], options: { bold: true, breakLine: true } }, { text: g.key, options: { fontSize: 8 } }],
+          { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.06, x, y: 0.98, w: cw, h: 0.52, fill: { color: OC[g.own] }, line: { color: C.navy, width: 0.75 },
+            fontFace: BF, fontSize: 9.5, color: C.white, align: "center", valign: "middle", margin: 0.02 });
+        const kids = W.filter(w => w.c.split(".")[0] === g.c && w.c.includes("."));
+        const bh = Math.min(0.36, (2.82 - 0.04 * (kids.length - 1)) / kids.length);
+        kids.forEach((k, j) => {
+          const y = 1.58 + j * (bh + 0.04);
+          sl.addText(k.c + " " + k[lang] + (k.st === "done" ? " ✓" : ""), { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.04, x, y, w: cw, h: bh,
+            fill: { color: OC[k.own] }, line: { color: OC[k.own] }, transparency: k.st === "done" ? 25 : 0, fontFace: BF, fontSize: 7.5, color: C.white, align: "left", valign: "middle", margin: 0.03, fit: "shrink" });
+        });
+      });
+      sl.addText(s.side.join("   ·   "), { x: 0.4, y: 4.47, w: 9.2, h: 0.36, fontFace: BF, fontSize: 9, color: C.ink, margin: 0, valign: "middle", isTextBox: true });
+    }
+    else if (s.kind === "image") {
+      sl.addImage(await fit(s.img, 0.4, 0.98, 9.2, 3.45));
+      sl.addText(s.side.join("   ·   "), { x: 0.4, y: 4.43, w: 9.2, h: 0.4, fontFace: BF, fontSize: 10.5, color: C.ink, margin: 0, valign: "middle", isTextBox: true });
+    }
+    if (s.kind === "risk") {
+      const H = require("./img/heat.json");
+      const IL = lang === "en" ? ["1 Minor", "2 Moderate", "3 Major", "4 Critical"] : ["1 Mineur", "2 Modéré", "3 Majeur", "4 Critique"];
+      const PL = lang === "en" ? ["4 Very likely", "3 Likely", "2 Possible", "1 Unlikely"] : ["4 Très probable", "3 Probable", "2 Possible", "1 Peu probable"];
+      const col = v => v >= 9 ? "E06666" : v >= 4 ? "F6B26B" : "93C47D";
+      const rows = [[{ text: lang === "en" ? "P \\ I" : "P \\ I", options: { fill: { color: C.navy }, color: C.white, bold: true } },
+        ...IL.map(x => ({ text: x, options: { fill: { color: C.navy }, color: C.white, bold: true } }))]];
+      [4, 3, 2, 1].forEach((p, r) => rows.push([{ text: PL[r], options: { fill: { color: C.navy }, color: C.white, bold: true } },
+        ...[1, 2, 3, 4].map(i => { const c = H[p + "," + i] || { b: [], a: [] };
+          const runs = []; if (c.b.length) runs.push({ text: c.b.join(" "), options: { bold: true, fontSize: 13, breakLine: c.a.length > 0 } });
+          if (c.a.length) runs.push({ text: "(" + c.a.join(" ") + ")", options: { italic: true, fontSize: 10.5, color: "3A3A3A" } });
+          return { text: runs.length ? runs : "", options: { fill: { color: col(p * i) }, align: "center" } }; })]));
+      sl.addTable(rows, { x: 0.4, y: 1.0, w: 5.9, colW: [1.3, 1.15, 1.15, 1.15, 1.15], rowH: [0.36, 0.78, 0.78, 0.78, 0.78], fontFace: BF, fontSize: 11,
+        color: C.ink, border: { type: "solid", pt: 2, color: C.white }, valign: "middle", align: "center" });
+      bullets(s.side, { x: 6.55, y: 1.0, w: 3.05, h: 3.75, fontSize: 11.5 });
+    }
+    if (s.kind === "team") {
+      s.people.forEach(([name, role, colr, what, done, next, ls], i) => {
+        const x = 0.4 + i * 2.33, y = 1.0, w = 2.2;
+        sl.addShape(pres.shapes.RECTANGLE, { x, y, w, h: 3.75, fill: { color: C.bg }, line: { color: C.line } });
+        sl.addShape(pres.shapes.RECTANGLE, { x, y, w, h: 0.75, fill: { color: colr }, line: { color: colr } });
+        sl.addText([{ text: name, options: { bold: true, fontSize: 12.5, breakLine: true } }, { text: role, options: { fontSize: 10.5 } }],
+          { x: x + 0.08, y, w: w - 0.16, h: 0.75, fontFace: BF, color: C.white, valign: "middle", margin: 0, isTextBox: true });
+        sl.addText([{ text: what, options: { breakLine: true } }, { text: " ", options: { fontSize: 5, breakLine: true } },
+          { text: "✓ " + done, options: { color: "2E8B57", bold: true, breakLine: true } }, { text: " ", options: { fontSize: 5, breakLine: true } },
+          { text: "→ " + next, options: { color: C.red, bold: true } }],
+          { x: x + 0.1, y: y + 0.85, w: w - 0.2, h: 2.3, fontFace: BF, fontSize: 10.5, color: C.ink, valign: "top", margin: 0, isTextBox: true });
+        ls.forEach(([lab, url], j) => sl.addText([{ text: "↗ " + lab, options: { hyperlink: { url, tooltip: url } } }],
+          { x: x + 0.1, y: y + 3.2 + j * 0.24, w: w - 0.2, h: 0.24, fontFace: BF, fontSize: 10.5, bold: true, color: C.blue, margin: 0, isTextBox: true }));
+      });
+    }
+    if (s.kind === "docs") {
+      const hdr = s.head.map(h => ({ text: h, options: { bold: true, color: C.white, fill: { color: C.navy } } }));
+      const L2 = (txt, url) => ({ text: [{ text: "↗ " + txt, options: { hyperlink: { url, tooltip: url } } }], options: { color: C.blue, bold: true } });
+      const rows = [hdr].concat(s.rows.map(([c, n, en, fr, jl, jk], i) => [
+        { text: c, options: { bold: true, color: C.red, align: "center", fill: { color: i % 2 ? C.white : C.bg } } },
+        { text: n, options: { bold: true, color: C.navy, fill: { color: i % 2 ? C.white : C.bg } } },
+        Object.assign(L2("PDF EN", en), { options: { color: C.blue, bold: true, fill: { color: i % 2 ? C.white : C.bg } } }),
+        Object.assign(L2("PDF FR", fr), { options: { color: C.blue, bold: true, fill: { color: i % 2 ? C.white : C.bg } } }),
+        Object.assign(L2(jk, jl), { options: { color: C.blue, bold: true, fill: { color: i % 2 ? C.white : C.bg } } })]));
+      sl.addTable(rows, { x: 0.4, y: 1.0, w: 9.2, colW: [1.3, 3.6, 1.4, 1.4, 1.5], rowH: 0.42, fontFace: BF, fontSize: 13, border: { type: "solid", pt: 0.5, color: C.line }, valign: "middle", margin: 0.06 });
+      sl.addText(s.foot, { x: 0.4, y: 4.15, w: 9.2, h: 0.55, fontFace: BF, fontSize: 11, italic: true, color: C.grey, margin: 0, isTextBox: true });
     }
     if (s.kind === "raci") {
       const rows = [s.head.map(h => ({ text: h, options: { bold: true, color: C.white, fill: { color: C.navy }, align: "center", fontSize: 9 } }))]
@@ -127,15 +189,8 @@ async function build(lang) {
       sl.addText(s.legend, { x: 0.4, y: 4.12, w: 9.2, h: 0.62, fontFace: BF, fontSize: 10.5, color: C.ink, margin: 0, isTextBox: true });
     }
     if (s.kind === "pert") {
-      sl.addImage(await fit(s.img, 0.4, 1.0, 9.2, 2.2));
-      const n = s.chain.length, w = 1.08, gap = (9.2 - n * w) / (n - 1);
-      s.chain.forEach((c, i) => {
-        const x = 0.4 + i * (w + gap);
-        sl.addShape(pres.shapes.ROUNDED_RECTANGLE, { x, y: 3.35, w, h: 0.62, rectRadius: 0.08, fill: { color: C.red }, line: { color: C.red } });
-        sl.addText(c, { x, y: 3.35, w, h: 0.62, fontFace: BF, fontSize: 9, bold: true, color: C.white, align: "center", valign: "middle", margin: 0.02, isTextBox: true });
-        if (i < n - 1) sl.addText("›", { x: x + w, y: 3.35, w: gap, h: 0.62, align: "center", valign: "middle", fontSize: 14, color: C.red, margin: 0, isTextBox: true });
-      });
-      sl.addText(s.foot, { x: 0.4, y: 4.1, w: 9.2, h: 0.6, fontFace: BF, fontSize: 12, bold: true, color: C.navy, margin: 0, isTextBox: true });
+      sl.addImage(await fit(s.img, 0.4, 0.98, 9.2, 3.2));
+      sl.addText(s.foot, { x: 0.4, y: 4.22, w: 9.2, h: 0.55, fontFace: BF, fontSize: 12, bold: true, color: C.navy, margin: 0, isTextBox: true });
     }
     if (s.kind === "steer") {
       s.events.forEach(([d, fact, act, key], i) => {
@@ -153,9 +208,9 @@ async function build(lang) {
       });
     }
     if (s.kind === "demo") {
-      sl.addImage(await fit(s.img, 0.4, 1.0, 4.6, 3.0));
-      sl.addImage(await fit(s.img2, 5.1, 1.0, 1.6, 3.0));
-      bullets(s.points, { x: 6.9, y: 1.0, w: 2.7, h: 3.75, fontSize: 11.5 });
+      sl.addImage(await fit(s.img, 0.4, 0.98, 5.6, 3.8));
+      sl.addImage(await fit(s.img2, 6.1, 0.98, 1.3, 2.4));
+      bullets(s.points, { x: 7.5, y: 1.0, w: 2.1, h: 3.75, fontSize: 10.5 });
     }
     if (s.kind === "end") {
       sl.addShape(pres.shapes.RECTANGLE, { x: 0, y: 0, w: 0.22, h: 5.625, fill: { color: C.amber }, line: { color: C.amber } });
