@@ -21,7 +21,15 @@ Tout le monde pousse son travail sur le dépôt, pas seulement le chef de projet
 
 ## Noms de branches
 
-`prénom/sujet`, par exemple `yahn/maquette-v2`, `adel/driver-led`, `donald/docs-soutenance`. On supprime la branche une fois qu'elle est fusionnée.
+`prénom/KAN-xx-sujet`, par exemple `yahn/KAN-81-maquette-v2`, `adel/KAN-34-driver-led`, `donald/KAN-17-soutenance`. On supprime la branche une fois qu'elle est fusionnée.
+
+## Lien automatique avec Jira
+
+GitHub est connecté à Jira (application « GitHub for Jira »). Dès qu'une **clé Jira** (`KAN-xx`) apparaît dans le **nom de la branche**, le **message du commit** ou le **titre de la pull request**, Jira l'affiche dans le panneau **Développement** du ticket. On voit alors directement quelle branche, quels commits et quelle pull request correspondent à chaque tâche, ce qui est utile pour le suivi et pour le jury.
+
+- Sans clé `KAN-xx`, le travail n'apparaît pas dans Jira.
+- Un seul ticket par branche, de préférence.
+- Pour plusieurs tickets dans un même commit : `KAN-34 KAN-36 Ajoute l'effet porteurs`.
 
 ## Routine avec Fork (à chaque séance de travail)
 
