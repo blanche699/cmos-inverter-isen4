@@ -18,15 +18,16 @@ async function build(lang) {
   pres.title = lang === "en" ? "CMOS Inverter – mid-term review – group 21" : "Inverseur CMOS – soutenance mi-parcours – groupe 21";
   pres.author = "Group 21 – NJAPA, TIENTCHEU KEMMAZE, ZOGHBI";
   pres.theme = { headFontFace: HF, bodyFontFace: BF };
-  const foot = lang === "en" ? "Group 21 · CMOS Inverter Simulator & Scale Model · Mid-term review · 17/12/2026" : "Groupe 21 · Maquette inverseur CMOS · Soutenance mi-parcours · 17/12/2026";
+  const foot = lang === "en" ? "ISEN Méditerranée – Toulon · Group 21 · CMOS Inverter Simulator & Scale Model · Mid-term review · 17/12/2026" : "ISEN Méditerranée – Toulon · Groupe 21 · Maquette inverseur CMOS · Soutenance mi-parcours · 17/12/2026";
   pres.defineSlideMaster({ title: "CONTENT", background: { color: C.white },
     objects: [
       { rect: { x: 0, y: 5.32, w: 10, h: 0.305, fill: { color: C.navy } } },
+      { image: { path: IMG("isen_logo_light.png"), x: 8.25, y: 0.06, w: 1.45, h: 0.346 } },
       { text: { text: foot, options: { x: 0.4, y: 5.32, w: 8, h: 0.305, fontFace: BF, fontSize: 8, color: "C9CFE3", valign: "middle", margin: 0 } } },
       { placeholder: { options: { name: "title", type: "title", x: 0.4, y: 0.32, w: 9.2, h: 0.62, fontFace: HF, fontSize: 24, bold: true, color: C.navy, valign: "middle", align: "left", margin: 0 }, text: "" } },
     ],
     slideNumber: { x: 9.2, y: 5.34, w: 0.5, h: 0.26, fontFace: BF, fontSize: 9, color: C.white, align: "right" } });
-  pres.defineSlideMaster({ title: "DARK", background: { color: C.navy }, objects: [] });
+  pres.defineSlideMaster({ title: "DARK", background: { color: C.navy }, objects: [ { image: { path: IMG("isen_logo_dark.png"), x: 0.7, y: 0.45, w: 2.6, h: 0.62 } } ] });
 
   const S = slides(lang);
   let lastSection = null;
@@ -62,7 +63,7 @@ async function build(lang) {
       sl.addText("NMOS", { x: 7.4, y: 1.45, w: 1.9, h: 0.55, align: "center", valign: "middle", color: C.white, bold: true, fontFace: BF, fontSize: 14, isTextBox: true });
       sl.addText(s.title, { x: 0.7, y: 1.6, w: 6.6, h: 1.4, fontFace: HF, fontSize: 36, bold: true, color: C.white, valign: "bottom", margin: 0, isTextBox: true });
       sl.addText(s.sub, { x: 0.7, y: 3.1, w: 8.5, h: 0.45, fontFace: BF, fontSize: 16, color: C.amber, margin: 0, isTextBox: true });
-      sl.addText(s.people, { x: 0.7, y: 3.85, w: 8.6, h: 0.35, fontFace: BF, fontSize: 12, color: C.white, margin: 0, isTextBox: true });
+      sl.addText(s.people, { x: 0.7, y: 3.85, w: 8.9, h: 0.35, fontFace: BF, fontSize: 11, color: C.white, margin: 0, isTextBox: true });
       sl.addText(s.client, { x: 0.7, y: 4.25, w: 8.6, h: 0.35, fontFace: BF, fontSize: 11, color: "C9CFE3", margin: 0, isTextBox: true });
     }
     if (s.kind === "hook") {
@@ -158,10 +159,10 @@ async function build(lang) {
     }
     if (s.kind === "end") {
       sl.addShape(pres.shapes.RECTANGLE, { x: 0, y: 0, w: 0.22, h: 5.625, fill: { color: C.amber }, line: { color: C.amber } });
-      sl.addText(s.title, { x: 0.7, y: 0.5, w: 8.6, h: 0.7, fontFace: HF, fontSize: 30, bold: true, color: C.white, margin: 0, isTextBox: true });
+      sl.addText(s.title, { x: 0.7, y: 1.25, w: 8.6, h: 0.6, fontFace: HF, fontSize: 30, bold: true, color: C.white, margin: 0, isTextBox: true });
       sl.addText(s.points.map((t, i) => ({ text: t, options: { bullet: { indent: 16 }, breakLine: i < s.points.length - 1 } })),
-        { x: 0.7, y: 1.4, w: 8.6, h: 1.9, fontFace: BF, fontSize: 16, color: C.white, paraSpaceAfter: 10, margin: 0, isTextBox: true });
-      sl.addText(s.thanks, { x: 0.7, y: 3.7, w: 8.6, h: 0.9, fontFace: HF, fontSize: 32, bold: true, color: C.amber, margin: 0, isTextBox: true });
+        { x: 0.7, y: 2.0, w: 8.6, h: 1.6, fontFace: BF, fontSize: 16, color: C.white, paraSpaceAfter: 10, margin: 0, isTextBox: true });
+      sl.addText(s.thanks, { x: 0.7, y: 3.9, w: 8.6, h: 0.9, fontFace: HF, fontSize: 32, bold: true, color: C.amber, margin: 0, isTextBox: true });
     }
   }
   const out = path.join(__dirname, "out", lang === "en" ? "21_EmbeddedSystems_CMOS_MidTermReview_v1.0.pptx" : "21_EmbeddedSystems_CMOS_SoutenanceMiParcours_v1.0_FR.pptx");

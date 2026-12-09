@@ -8,6 +8,7 @@ const chips = ls => ls && ls.length ? `<div class="links">${ls.map(([l, u]) => `
 const ul = a => `<ul>${a.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`;
 
 function render(s, i, n) {
+  const logo = (s.kind === "title" || s.kind === "end") ? `<div class="logo d" role="img" aria-label="ISEN Méditerranée"></div>` : `<div class="logo" role="img" aria-label="ISEN Méditerranée"></div>`;
   const head = (s.kind === "title" || s.kind === "end") ? "" : `<div class="sec"><span class="dot"></span>${esc(s.section)}</div><h2>${esc(s.title)}</h2>`;
   let b = "";
   switch (s.kind) {
@@ -25,7 +26,7 @@ function render(s, i, n) {
     case "end": b = `<h1 class="endt">${esc(s.title)}</h1>${ul(s.points)}<p class="thanks">${esc(s.thanks)}</p>`; break;
   }
   const dark = s.kind === "title" || s.kind === "end";
-  return `<section class="slide${dark ? " dark" : ""}" data-notes="${esc(s.notes)}">${head}<div class="body">${b}</div>${chips(s.links)}<footer><span>${dark ? "" : "Group 21 · CMOS Inverter · Mid-term review"}</span><span>${i + 1} / ${n}</span></footer></section>`;
+  return `<section class="slide${dark ? " dark" : ""}" data-notes="${esc(s.notes)}">${logo}${head}<div class="body">${b}</div>${chips(s.links)}<footer><span>${dark ? "" : "ISEN Méditerranée – Toulon · Group 21 · CMOS Inverter · Mid-term review"}</span><span>${i + 1} / ${n}</span></footer></section>`;
 }
 
 const deck = lang => { const S = slides(lang); return S.map((s, i) => render(s, i, S.length)).join("\n"); };
@@ -74,11 +75,12 @@ td{padding:8px 10px;border-bottom:1px solid var(--line)}tr:nth-child(even) td{ba
 .links a:hover{background:var(--blue);color:#fff}
 footer{position:absolute;left:0;right:0;bottom:0;height:34px;background:var(--navy);color:#C9CFE3;display:flex;justify-content:space-between;align-items:center;padding:0 52px;font-size:13px}
 .dark{background:var(--navy);color:#fff;border-left:24px solid var(--amber);padding:70px 80px 0}.dark footer{background:transparent}
-.dark h1{font-family:Cambria,Georgia,serif;font-size:56px;margin:110px 0 18px;max-width:820px}.dark .sub{color:var(--amber);font-size:24px;margin:0 0 40px}
+.dark h1{font-family:Cambria,Georgia,serif;font-size:56px;margin:120px 0 18px;max-width:820px}.dark .sub{color:var(--amber);font-size:24px;margin:0 0 40px}
 .dark .ppl{font-size:19px;margin:0 0 8px}.dark .cl{font-size:17px;color:#C9CFE3;margin:0}
 .chipsT{position:absolute;right:80px;top:70px;display:flex;flex-direction:column;gap:12px}.chipsT span{width:220px;padding:14px;border-radius:40px;text-align:center;font-weight:700;font-size:20px}
 .chipsT .p{background:var(--red)}.chipsT .n{background:var(--blue)}
-.dark .endt{margin:20px 0 30px}.dark ul{font-size:24px}.thanks{font-family:Cambria,Georgia,serif;color:var(--amber);font-size:46px;font-weight:700;margin-top:50px}
+.dark .endt{margin:110px 0 30px}.dark ul{font-size:24px}.thanks{font-family:Cambria,Georgia,serif;color:var(--amber);font-size:46px;font-weight:700;margin-top:50px}
+.logo{position:absolute;top:10px;right:130px;height:44px;width:185px;background:url(${img("isen_logo_light.png")}) no-repeat center/contain}.logo.d{top:44px;left:80px;right:auto;height:72px;width:302px;background-image:url(${img("isen_logo_dark.png")})}
 #bar{position:fixed;top:10px;right:14px;display:flex;gap:6px;z-index:5}#bar button{background:#ffffffdd;border:0;border-radius:16px;padding:6px 12px;font-weight:700;cursor:pointer;color:var(--navy)}
 #bar button.on{background:var(--amber)}
 #notes{position:fixed;left:0;right:0;bottom:0;background:#000c;color:#fff;padding:12px 20px;font-size:16px;display:none;z-index:6}
