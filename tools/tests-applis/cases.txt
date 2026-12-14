@@ -1,0 +1,81 @@
+# id | params (vth,kn,kp,vdd,lam,vtn,vtp ; kn/kp en A/V2) | kind | entree
+PC01_0 | - | solve | 0
+PC01_0.5 | - | solve | 0.5
+PC01_1 | - | solve | 1
+PC01_1.3 | - | solve | 1.3
+PC01_1.5 | - | solve | 1.5
+PC01_1.65 | - | solve | 1.65
+PC01_1.8 | - | solve | 1.8
+PC01_2 | - | solve | 2
+PC01_2.3 | - | solve | 2.3
+PC01_3.3 | - | solve | 3.3
+X_0.7 | - | solve | 0.7
+X_2.6 | - | solve | 2.6
+X_1.646 | - | solve | 1.646
+X_1.6 | - | solve | 1.6
+X_1.7 | - | solve | 1.7
+X_0.69 | - | solve | 0.69
+X_0.71 | - | solve | 0.71
+SYM_m0.35 | - | solve | 1.3
+SYM_p0.35 | - | solve | 2.0
+SYM_m0.65 | - | solve | 1.0
+SYM_p0.65 | - | solve | 2.3
+SYM_m0.15 | - | solve | 1.5
+SYM_p0.15 | - | solve | 1.8
+SYM_m0.05 | - | solve | 1.6
+SYM_p0.05 | - | solve | 1.7
+VM_def | - | vm |
+VM_kp80 | kp=80e-6 | vm |
+VM_kn80 | kn=80e-6 | vm |
+VM_vth1 | vth=1.0 | vm |
+VTH1_0.9 | vth=1.0 | solve | 0.9
+VTH1_0.99 | vth=1.0 | solve | 0.99
+VTH1_1.0 | vth=1.0 | solve | 1.0
+VTH1_1.65 | vth=1.0 | solve | 1.65
+KP80_1.65 | kp=80e-6 | solve | 1.65
+KP80_1.44 | kp=80e-6 | solve | 1.44
+EDGE_vth_vdd2_1.65 | vth=1.65 | solve | 1.65
+EDGE_vth_vdd2_vm | vth=1.65 | vm |
+EDGE_vth2_1.65 | vth=2.0 | solve | 1.65
+EDGE_vth2_1.0 | vth=2.0 | solve | 1.0
+EDGE_vth2_vm | vth=2.0 | vm |
+EDGE_vth0_0 | vth=0 | solve | 0
+EDGE_vth0_3.3 | vth=0 | solve | 3.3
+EDGE_vth0_1.65 | vth=0 | solve | 1.65
+EDGE_vth0_vm | vth=0 | vm |
+EDGE_kn_tiny_1.65 | kn=1e-15 | solve | 1.65
+EDGE_kn_tiny_vm | kn=1e-15 | vm |
+EDGE_kp_tiny_1.65 | kp=1e-15 | solve | 1.65
+EDGE_kn0_1.65 | kn=0 | solve | 1.65
+EDGE_kn0_vm | kn=0 | vm |
+EDGE_lam0_1.65 | lam=0 | solve | 1.65
+EDGE_vin_neg | - | solve | -1
+EDGE_vin_over | - | solve | 5
+EDGE_vin_NaN | - | solve | NaN
+EDGE_vin_inf | - | solve | Infinity
+EDGE_vdd5_vm | vdd=5 | vm |
+MONO_def | - | monotonic |
+MONO_kp80 | kp=80e-6 | monotonic |
+MONO_vth0 | vth=0 | monotonic |
+RES_def | - | residual |
+RES_kp80 | kp=80e-6 | residual |
+RES_kntiny | kn=1e-15 | residual |
+P_ok | - | parse | CMOS,1650,1712
+P_vinonly | - | parse | CMOS,1650
+P_abc | - | parse | CMOS,abc
+P_empty | - | parse | <empty>
+P_cmos_only | - | parse | CMOS,
+P_commas | - | parse | CMOS,,,
+P_partial | - | parse | CMOS,16
+P_trailing_comma | - | parse | CMOS,1650,
+P_vout_abc | - | parse | CMOS,1650,abc
+P_nan | - | parse | CMOS,NaN
+P_inf | - | parse | CMOS,Infinity
+P_hex | - | parse | CMOS,0x10
+P_neg | - | parse | CMOS,-500,99999
+P_space | - | parse |  CMOS, 1650 , 1700 
+P_lower | - | parse | cmos,1650
+P_two_lines | - | parse | CMOS,1650\nCMOS,1700
+P_exp | - | parse | CMOS,1e400
+P_null | - | parse | <null>
+P_suffix_d | - | parse | CMOS,1650d

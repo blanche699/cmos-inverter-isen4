@@ -1,0 +1,1 @@
+package android.os; public final class Bundle { public double getDouble(String k,double d){return d;} public boolean getBoolean(String k,boolean d){return d;} public void putDouble(String k,double v){} public void putBoolean(String k,boolean v){} }

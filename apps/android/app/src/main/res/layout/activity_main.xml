@@ -35,14 +35,14 @@
         <fr.isen.cmos.InverterView
             android:id="@+id/inverter"
             android:layout_width="match_parent"
-            android:layout_height="170dp"
+            android:layout_height="180dp"
             android:layout_marginTop="8dp"
             android:background="#FFFFFF" />
 
         <fr.isen.cmos.CurveView
             android:id="@+id/curve"
             android:layout_width="match_parent"
-            android:layout_height="200dp"
+            android:layout_height="230dp"
             android:layout_marginTop="8dp"
             android:background="#FFFFFF" />
 
@@ -59,7 +59,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:text="Vin = 0,00 V"
+            android:text="Vin = 0,000 V"
             android:textSize="20sp"
             android:textStyle="bold" />
 
@@ -69,6 +69,7 @@
             android:layout_height="wrap_content"
             android:max="3300" />
 
+        <!-- ANO-14 : deux boutons par ligne, texte en minuscules, pour que « Potentiomètre » ne soit plus coupé -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -79,6 +80,8 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
+                android:maxLines="1"
+                android:textAllCaps="false"
                 android:text="Niveau HAUT" />
 
             <Button
@@ -86,14 +89,33 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
+                android:maxLines="1"
+                android:textAllCaps="false"
                 android:text="Balayage" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
 
             <Button
                 android:id="@+id/btnPot"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
+                android:maxLines="1"
+                android:textAllCaps="false"
                 android:text="Potentiomètre" />
+
+            <Button
+                android:id="@+id/btnBoardMode"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:maxLines="1"
+                android:textAllCaps="false"
+                android:text="Carte : calcul" />
         </LinearLayout>
 
         <LinearLayout
@@ -106,6 +128,8 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
+                android:maxLines="1"
+                android:textAllCaps="false"
                 android:text="Théorie : non" />
 
             <Button
@@ -113,15 +137,42 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Effacer" />
+                android:maxLines="1"
+                android:textAllCaps="false"
+                android:text="Effacer le tracé" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
 
             <Button
-                android:id="@+id/btnBoardMode"
+                android:id="@+id/btnParams"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Carte : calcul" />
+                android:maxLines="1"
+                android:textAllCaps="false"
+                android:text="Paramètres" />
+
+            <Button
+                android:id="@+id/btnCsv"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:maxLines="1"
+                android:textAllCaps="false"
+                android:text="Exporter CSV" />
         </LinearLayout>
+
+        <Button
+            android:id="@+id/btnTransient"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:textAllCaps="false"
+            android:text="Charge / décharge : non" />
 
         <!-- Mesures -->
         <TextView

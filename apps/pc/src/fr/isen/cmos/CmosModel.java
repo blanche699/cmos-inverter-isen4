@@ -2,7 +2,8 @@ package fr.isen.cmos;
 
 /**
  * Modèle physique de l'inverseur CMOS (modèle quadratique + modulation de longueur de canal).
- * Même modèle que le firmware et l'application Android (voir PROTOCOLE.md).
+ * Même modèle que le firmware (voir PROTOCOLE.md). Fichier IDENTIQUE dans apps/pc et apps/android
+ * (KAN-84, ANO-06) : toute modification se fait dans les deux, sans API propre à Swing ou à Android.
  *
  * Deux usages :
  *  - solve(vin)        : point d'équilibre (régime statique, courbe de transfert) ;
@@ -99,18 +100,28 @@ public final class CmosModel {
         return (a + b) / 2;
     }
 
-    private double clamp(double v) { return Math.max(0, Math.min(vdd, v)); }
+    /** Ramène v dans [0, Vdd] ; une valeur non finie (NaN) donne 0 au lieu de se propager à tout l'affichage. */
+    private double clamp(double v) { return Double.isNaN(v) ? 0 : Math.max(0, Math.min(vdd, v)); }
 
-    /** Lit une ligne "CMOS,<vin_mV>[,<vout_mV>]". Renvoie {vin, vout ou NaN} en volts, ou null. */
+    /** Plus grande tension acceptée dans une ligne de la carte (alimentation 5 V maximum, exigence 8), en mV. */
+    public static final int MAX_MV = 5500;
+    private static final java.util.regex.Pattern LINE = java.util.regex.Pattern.compile("CMOS,(\\d{1,5})(?:,(\\d{1,5})?)?");
+
+    /**
+     * Lit une ligne "CMOS,<vin_mV>[,<vout_mV>]". Renvoie {vin, vout ou NaN} en volts, ou null si la ligne
+     * n'est pas une mesure valide (KAN-84, NEW-02/NEW-03 : "CMOS,,,", "CMOS,NaN", "CMOS,-500", "CMOS,1650d",
+     * valeurs au-delà de 5,5 V… sont refusées au lieu de planter ou d'afficher n'importe quoi).
+     */
     public static double[] parse(String line) {
         if (line == null) return null;
-        line = line.trim();
-        if (!line.startsWith("CMOS,")) return null;
-        String[] f = line.substring(5).split(",");
-        try {
-            double vin = Double.parseDouble(f[0].trim()) / 1000.0;
-            double vout = f.length > 1 && !f[1].isBlank() ? Double.parseDouble(f[1].trim()) / 1000.0 : Double.NaN;
-            return new double[] { vin, vout };
-        } catch (NumberFormatException e) { return null; }
+        java.util.regex.Matcher m = LINE.matcher(line.trim());
+        if (!m.matches()) return null;
+        int vin = Integer.parseInt(m.group(1));
+        int vout = m.group(2) == null ? -1 : Integer.parseInt(m.group(2));
+        if (vin > MAX_MV || vout > MAX_MV) return null;
+        return new double[] { vin / 1000.0, vout < 0 ? Double.NaN : vout / 1000.0 };
     }
+
+    /** Vrai si la ligne commence comme une mesure mais n'est pas valide (à signaler dans le journal). */
+    public static boolean isMalformedMeasure(String line) { return line != null && line.trim().startsWith("CMOS,") && parse(line) == null; }
 }
