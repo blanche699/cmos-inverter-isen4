@@ -125,10 +125,10 @@ def wbs(lang):
         for c in row.cells:
             for pp in c.paragraphs: pp.paragraph_format.left_indent = Inches(0); pp.paragraph_format.first_line_indent = Inches(0)
     h.paragraph_format.left_indent = Inches(0)
-    note = ("Colour code: blue = Donald (project manager), green = Yahn (3D), orange = Adel (electronics), purple = whole team, grey = Louis (review). "
+    note = ("Colour code: blue = Donald (project manager), green = Yahn (3D), orange = Adel (electronics), purple = whole team, grey = Louis (reviews, tests). "
             "✓ = done on 09/12/2026. Each work package is a Jira epic (KAN-1 to KAN-6); the codes in the Jira column link every package to its tasks. "
             "Dates and dependencies are those of the Gantt chart v0.2.") if en else \
-           ("Code couleur : bleu = Donald (chef de projet), vert = Yahn (3D), orange = Adel (électronique), violet = toute l'équipe, gris = Louis (revue). "
+           ("Code couleur : bleu = Donald (chef de projet), vert = Yahn (3D), orange = Adel (électronique), violet = toute l'équipe, gris = Louis (revues, tests). "
             "✓ = terminé au 09/12/2026. Chaque lot est un epic Jira (KAN-1 à KAN-6) ; la colonne Jira relie chaque lot à ses tâches. "
             "Les dates et dépendances sont celles du Gantt v0.2.")
     d.add_paragraph(note).paragraph_format.left_indent = Inches(0)

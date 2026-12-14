@@ -237,10 +237,10 @@ RISKS = [
 STAKE = [("Donald NJAPA (project manager)", "Donald NJAPA (chef de projet)"),
          ("Yahn TIENTCHEU (3D model)", "Yahn TIENTCHEU (maquette 3D)"),
          ("Adel ZOGHBI (electronics)", "Adel ZOGHBI (électronique)"),
+         ("Louis DURANT (reviews, tests)", "Louis DURANT (revues, tests)"),
          ("Y. MARIETTI (customer)", "Y. MARIETTI (client)"),
          ("G. DEBEURME (option manager)", "G. DEBEURME (responsable d'option)"),
          ("P-A. BOSCHER (project supervisor)", "P-A. BOSCHER (suivi de projet)"),
-         ("L. DURANT (document review)", "L. DURANT (revue documentaire)"),
          ("ISEN fablab & purchasing", "Fablab et achats ISEN")]
 # une lettre par partie prenante ; exactement un A par ligne
 RACI = {
@@ -259,3 +259,11 @@ RACI["5.1"] = "ACCIII-R"
 # normalisation : échéance unique (EN) pour les risques "hebdomadaires"
 RISKS = [r[:16] + (r[16],) + r[18:] if r[16] == "Weekly" else r for r in RISKS]
 assert all(len(r) == 25 for r in RISKS), [len(r) for r in RISKS]
+
+# Louis = membre de l'équipe (colonne 4) ; il relit les documents et porte les tests
+RACI = {k: v[0:3] + v[6] + v[3:6] + v[7] for k, v in RACI.items()}
+for k in ("1.1", "1.2", "1.4", "1.5", "1.6", "1.8", "5.3", "6.1", "6.3", "6.6"):
+    if RACI[k][3] in "-I": RACI[k] = RACI[k][:3] + "C" + RACI[k][4:]
+RACI["5.2"] = RACI["5.2"][:3] + "R" + RACI["5.2"][4:]
+assert all(v.count("A") == 1 and len(v) == 8 for v in RACI.values())
+RACI["5.1"] = "ACCRIII-"

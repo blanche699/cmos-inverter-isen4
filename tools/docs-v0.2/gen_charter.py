@@ -46,13 +46,14 @@ TXT = {
      ("Submission of all deliverables", "30/05/2027, 23:59"), ("S8 jury, S8 recipe, Cowork pitch", "31/05 – 04/06/2027")],
  team=[("NJAPA Donald", ["Project manager", "& engineer"], "Planning, Jira and GitHub, documents, PC and Android applications, purchases", "", ["- Milestones met", "- Documents verified", "- Team coordination"]),
        ("TIENTCHEU KEMMAZE Yahn", ["Engineer"], "3D scale model (Blender, fablab printing, photos, poster)", "", ["- Model v2 printed by 22/01", "- LED slots integrated"]),
-       ("ZOGHBI Adel", ["Engineer"], "Electronics, physical model, WB55 and H750 firmware, components", "", ["- 4 effects working", "- Component choices justified"])],
+       ("ZOGHBI Adel", ["Engineer"], "Electronics, physical model, WB55 and H750 firmware, components", "", ["- 4 effects working", "- Component choices justified"]),
+       ("DURANT Louis", ["Engineer"], "Quality: review of every document, test plan and test & validation report", "", ["- Documents reviewed before delivery", "- Tests traced to requirements"])],
  budget=["200 € allocated by ISEN to the group; estimated cost about 125 € incl. VAT (10 € contingency).",
   "Main items: addressable LED strip, 5 V / 4 A supply, level shifter, potentiometer and buttons, wiring, PLA filament. The NUCLEO-WB55RG and STM32H750B-DK boards are lent by ISEN. Detailed BOM and purchase order: Jira KAN-25."],
  st=[("MARIETTI Yannick", "Customer (author of the proposal), sponsor, technical validation"),
      ("DEBEURME Gilles", "Embedded Systems option manager, approves purchase orders"),
      ("BOSCHER Pierre-Alain", "Project management supervisor (reporting, juries)"),
-     ("DURANT Louis", "Document review, test and validation report"),
+     ("Mid-term, S7 and S8 juries", "Evaluate project management and the product"),
      ("ISEN fablab / GIACOBI Jessica", "3D printing / purchasing"),
      ("ISEN students and teachers", "End users of the scale model")],
 ),
@@ -97,13 +98,14 @@ TXT = {
      ("Remise de tous les livrables", "30/05/2027, 23h59"), ("Jury S8, recette S8, pitch Cowork", "31/05 – 04/06/2027")],
  team=[("NJAPA Donald", ["Chef de projet", "et ingénieur"], "Planning, Jira et GitHub, documents, applications PC et Android, achats", "", ["- Jalons tenus", "- Documents vérifiés", "- Coordination de l'équipe"]),
        ("TIENTCHEU KEMMAZE Yahn", ["Ingénieur"], "Maquette 3D (Blender, impression au fablab, photos, poster)", "", ["- Maquette v2 imprimée au 22/01", "- Logements des LED intégrés"]),
-       ("ZOGHBI Adel", ["Ingénieur"], "Électronique, modèle physique, firmware WB55 et H750, composants", "", ["- 4 effets fonctionnels", "- Choix des composants justifiés"])],
+       ("ZOGHBI Adel", ["Ingénieur"], "Électronique, modèle physique, firmware WB55 et H750, composants", "", ["- 4 effets fonctionnels", "- Choix des composants justifiés"]),
+       ("DURANT Louis", ["Ingénieur"], "Qualité : relecture de tous les documents, plan de tests et rapport de tests et validation", "", ["- Documents relus avant remise", "- Tests reliés aux exigences"])],
  budget=["200 € alloués par l'ISEN au groupe ; coût estimé environ 125 € TTC (10 € d'imprévus).",
   "Postes principaux : ruban de LED adressables, alimentation 5 V / 4 A, adaptateur de niveau, potentiomètre et boutons, câblage, filament PLA. Les cartes NUCLEO-WB55RG et STM32H750B-DK sont prêtées par l'ISEN. BOM détaillée et bon de commande : Jira KAN-25."],
  st=[("MARIETTI Yannick", "Client (auteur du sujet), commanditaire, validation technique"),
      ("DEBEURME Gilles", "Responsable de l'option Systèmes embarqués, valide les bons de commande"),
      ("BOSCHER Pierre-Alain", "Suivi de la gestion de projet (reporting, jurys)"),
-     ("DURANT Louis", "Revue des documents, rapport de tests et validation"),
+     ("Jurys mi-parcours, S7 et S8", "Évaluent la gestion de projet et le produit"),
      ("Fablab ISEN / GIACOBI Jessica", "Impression 3D / achats"),
      ("Étudiants et enseignants de l'ISEN", "Utilisateurs finaux de la maquette")],
 )}
@@ -121,9 +123,9 @@ def build(lang, out):
         for cell, v in zip(r.cells, (a, b, c)): set_cell(cell, v, bold=False)
     for i, (a, b) in enumerate(L["ms"], start=1):
         set_cell(T[12].rows[i].cells[0], a, bold=False); set_cell(T[12].rows[i].cells[1], b, bold=False)
-    for i, row in enumerate(T[13].rows[1:4]):
+    for i, row in enumerate(T[13].rows[1:5]):
         for ci, v in enumerate(L["team"][i]): set_cell(row.cells[ci], v, bold=False)
-    for row in list(T[13].rows)[4:]: row._tr.getparent().remove(row._tr)
+    for row in list(T[13].rows)[5:]: row._tr.getparent().remove(row._tr)
     sib = T[13]._tbl.getnext(); kept = 0
     while sib is not None and sib is not T[14]._tbl:
         nxt = sib.getnext()
