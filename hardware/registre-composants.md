@@ -5,7 +5,7 @@
 | Fonction | Choix actuel | Alternatives étudiées | Pourquoi ce choix | Statut |
 | --- | --- | --- | --- | --- |
 | Carte de la maquette | NUCLEO-WB55RG | B-U585I-IOT02A (secours) ; NUCLEO-8L152R8 (écartée : STM8, pas de BLE) ; STM32H750B-DK seule | NUCLEO comme le demande le sujet, et la seule de nos cartes avec le Bluetooth LE intégré (téléphone) | Flashée et vérifiée le 25/11 |
-| Écran | STM32H750B-DK (écran tactile 4,3"), reliée en UART à la WB55 | Écran SPI sur la WB55 ; PC seul | Afficher Vout = f(Vin) sur la maquette, sans PC | Code prêt, à intégrer |
+| Écran | TFT ILI9341 (SPI, 240 × 320), fourni par M. Marietti, branché directement sur la WB55 | STM32H750B-DK (écran 4,3" relié en UART) ; OLED 0,96" ; PC seul | Annoncé par M. Marietti le 14/12 ; plus de 2ᵉ carte à programmer | Pilote à écrire (KAN-44) |
 | LED canal et porteurs | Ruban 2 m, 120 LED adressables WS2812, 5 V (Go Tronic 03943) | SK6812 ; APA102 | Courante, peu chère, une seule broche | Commandé le 11/12 |
 | Commande de Vin | Potentiomètre linéaire Piher 10 kΩ (Go Tronic 04506) + bouton B3F-4055 | Slider ; encodeur rotatif | Balayage 0 → Vdd demandé par le sujet | Potentiomètre commandé le 11/12 ; bouton à se procurer |
 | LED d'état | LED RGB 5 mm RGB5-DIF, 1 par transistor (4 commandées, dont 2 de réserve) | 3 LED simples ; LED de la bande | Une couleur par régime | Commandées le 11/12 |
@@ -24,3 +24,4 @@
 | 03/12/2026 | Structure : première version imprimée (maquette v1, environ 79 × 114 × 102 mm) | Valider la forme ; une v2 plus grande est prévue (KAN-81) |
 | 10/12/2026 | Liste du matériel v0.7 : potentiomètre à tourner (au lieu de la glissière), vrai CMOS CD4007UBE, ruban 120 LED, fonctionnement sur secteur ou batterie, écran fourni par M. Marietti, assemblage sur breadboard puis plaque soudée avant le PCB Altium | Retirer le risque du PCB, mesurer un vrai inverseur, rester sous 200 € ; circuit de signatures en page 1 du document (KAN-25) |
 | 14/12/2026 | Commande n°1 passée par M. Marietti (offre fournisseur du 11/12/2026, 11 lignes, 134,24 € HT, délai 2 semaines) : ruban WS2812, LED RGB ×4, potentiomètre, alimentation secteur 5 V 4 A + batterie USB + fusible 2 A, 2 supports DIL14, PLA. Restent à se procurer : bouton B3F-4055, CD4007UBE, SN74AHCT125N, condensateur 1000 µF, résistance 330 Ω, câblage | Composants commandés par le client ; détail dans `docs/gestion-projet/achats/21_EmbeddedSystems_CMOS_BOM_v0.2.xlsx` (onglet Suivi achats) |
+| 14/12/2026 | Écran : TFT ILI9341 en SPI fourni par M. Marietti, à la place de la STM32H750B-DK | Choix du client ; une seule carte (WB55) pilote tout. Liste du matériel v0.9 |
