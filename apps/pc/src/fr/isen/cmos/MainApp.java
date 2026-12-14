@@ -119,7 +119,7 @@ public final class MainApp extends JFrame {
         root.add(left, BorderLayout.CENTER);
         JScrollPane rs = new JScrollPane(right);
         rs.setBorder(null);
-        rs.setPreferredSize(new Dimension(450, 640));
+        rs.setPreferredSize(new Dimension(narrowScreen() ? 400 : 450, 640));   // ANO-03 : plus de place pour la coupe en 1024 px
         rs.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
         rs.getVerticalScrollBar().setUnitIncrement(16);
         root.add(rs, BorderLayout.EAST);
@@ -163,6 +163,11 @@ public final class MainApp extends JFrame {
     static final int MIN_W = 1000, MIN_H = 680, MAX_RECORDING = 72_000, MAX_LOG_CHARS = 20_000;
     /** Courant net en dessous duquel la capacité de sortie est « stable » (ANO-02). */
     static final double STABLE_CURRENT = 0.1e-6;
+
+    static boolean narrowScreen() {
+        try { return GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds().width < 1200; }
+        catch (HeadlessException e) { return false; }
+    }
 
     /** ANO-12 : la fenêtre ne dépasse jamais la zone utile de l'écran (barre des tâches exclue). */
     void fitToScreen() {
@@ -239,7 +244,7 @@ public final class MainApp extends JFrame {
             if (!Double.isNaN(stepTarget) && Double.isNaN(tpNs)
                     && ((before - model.vdd / 2) * (v - model.vdd / 2) <= 0) && before != v)
                 tpNs = t0 + (tNs - t0) * (before - model.vdd / 2) / (before - v);   // interpolation du passage à Vdd/2
-            if (tNs <= windowNs) trace.add(new double[] { tNs, state.vout, state.idN, state.idP });
+            if (!Double.isNaN(stepTarget) && tNs <= windowNs) trace.add(new double[] { tNs, state.vout, state.idN, state.idP });
             refreshLabels();
         }
         cut.step();
@@ -256,8 +261,8 @@ public final class MainApp extends JFrame {
 
     /** ANO-07 : texte d'aide du ralenti renvoyé à la ligne au lieu d'être coupé. */
     String slowHint() {
-        return "<html><div style='width:330px'><small>Ralenti : 1 s à l'écran = " + F3.format(nsPerSecond())
-                + " ns. Utilisez « Niveau HAUT / BAS » pour faire basculer Vin.</small></div></html>";
+        return "<html><small>Ralenti : 1 s à l'écran = " + F3.format(nsPerSecond())
+                + " ns.<br>« Niveau HAUT / BAS » fait basculer Vin.</small></html>";
     }
 
     void setTransient(boolean on) {

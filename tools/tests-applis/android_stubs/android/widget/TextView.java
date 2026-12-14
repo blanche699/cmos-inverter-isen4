@@ -1,0 +1,1 @@
+package android.widget; public class TextView extends android.view.View { public TextView(android.content.Context c){super(c,null);} public final void setText(CharSequence t){} public CharSequence getText(){return null;} public void setInputType(int t){} }

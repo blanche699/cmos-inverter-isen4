@@ -20,9 +20,7 @@ import android.widget.Toast;
 
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
@@ -107,7 +105,10 @@ public final class MainActivity extends Activity implements BleClient.Listener {
             if (sweep != null) stopSweep(); else startSweep();
         });
         btnTheory.setOnClickListener(v -> { curve.setShowTheory(!curve.isShowingTheory()); updateButtons(); });
-        btnClear.setOnClickListener(v -> curve.clearTrace());
+        btnClear.setOnClickListener(v -> {
+            curve.clearTrace();
+            if (transientMode) { trace.clear(); tpNs = Double.NaN; stepping = false; refresh(); }   // V-6
+        });
         btnBoardMode.setOnClickListener(v -> {
             if (connected) ble.send(boardSim ? "MODE,MES" : "MODE,SIM");
             else Toast.makeText(this, "Disponible une fois la maquette connectée", Toast.LENGTH_SHORT).show();
@@ -186,6 +187,7 @@ public final class MainActivity extends Activity implements BleClient.Listener {
         btnTheory.setText(curve.isShowingTheory() ? "Théorie : oui" : "Théorie : non");
         btnTransient.setText(transientMode ? "Charge / décharge : oui" : "Charge / décharge : non");
         btnSweep.setEnabled(!transientMode || connected);
+        vinSeek.setEnabled(!transientMode || connected);   // V-6 : en charge / décharge, Vin bascule avec « Niveau HAUT / BAS »
     }
 
     private void startSweep() {
@@ -323,11 +325,10 @@ public final class MainActivity extends Activity implements BleClient.Listener {
             for (double[] q : trace) sb.append(num(q[0], 5)).append(';').append(num(q[1], 5)).append(';')
                     .append(num(q[2] * 1e6, 3)).append(';').append(num(q[3] * 1e6, 3)).append('\n');
         } else {
-            String stamp = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.FRANCE).format(new Date());
             sb.append("horodatage;vin_V;vout_modele_V;id_uA;vout_mesure_V;regime_NMOS;regime_PMOS\n");
             for (int k = 0; k <= 200; k++) {
                 CmosModel.State s = model.solve(model.vdd * k / 200);
-                sb.append(k == 0 ? stamp : "").append(';').append(num(s.vin, 4)).append(';').append(num(s.vout, 4)).append(';')
+                sb.append(';').append(num(s.vin, 4)).append(';').append(num(s.vout, 4)).append(';')
                         .append(num(s.id * 1e6, 3)).append(";;").append(s.regN.label).append(';').append(s.regP.label).append('\n');
             }
         }

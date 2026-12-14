@@ -64,7 +64,7 @@ code{font-family:var(--mono);font-size:12.5px;background:var(--bg);padding:1px 4
 <header>
   <div>
     <h1>CMOS Inverter Simulator &amp; Scale Model</h1>
-    <div class="sub">Application PC du projet technique ISEN4 · simulateur et compagnon de la maquette STM32</div>
+    <div class="sub">Simulateur web du projet technique ISEN4 · simulateur et compagnon de la maquette STM32</div>
   </div>
   <div class="row">
     <div class="seg" role="tablist" aria-label="Mode">
@@ -348,7 +348,7 @@ $("btnCsv").addEventListener("click", () => {
 });
 // NEW-10 : mêmes bornes que l'application PC ; une valeur refusée est remplacée par l'ancienne
 for (const [id,key,scale,min,max] of [["pVdd","vdd",1,1,5],["pVtn","vtn",1,0.2,1.5],["pVtp","vtp",1,0.2,1.5],["pKn","kn",1e-6,20,1000],["pKp","kp",1e-6,20,1000],["pLam","lam",1,0,0.2]]){
-  $(id).min = min; $(id).max = max;
+  $(id).type = "text"; $(id).inputMode = "decimal";   // V-4 : « 0,8 » accepté (virgule ou point)
   $(id).addEventListener("change", e => {
     const v = parseFloat(String(e.target.value).replace(",", "."));
     const vdd = key==="vdd" ? v : P.vdd, vth = key==="vtn"||key==="vtp" ? v : Math.max(P.vtn, P.vtp);

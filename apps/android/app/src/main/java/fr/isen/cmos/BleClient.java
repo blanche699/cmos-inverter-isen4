@@ -48,6 +48,7 @@ public final class BleClient {
     /** Opérations GATT en attente : une seule à la fois, la suivante part dans onDescriptorWrite / onCharacteristicWrite. */
     private final ArrayDeque<Runnable> gattOps = new ArrayDeque<>();
     private boolean gattBusy;
+    private volatile String failure;
     private final Runnable scanTimeout = () -> {
         if (scanning) { stopScan(); status("Carte introuvable : vérifiez qu'elle est alimentée", false); }
     };
@@ -63,7 +64,13 @@ public final class BleClient {
 
     /** Lance la recherche de la carte, puis la connexion automatique. */
     public void connect() {
-        if (scanning || gatt != null) return;   // déjà en recherche ou en connexion (double appui)
+        if (scanning) return;                   // recherche déjà en cours (double appui)
+        if (gatt != null) {                     // V-7 : connexion bloquée (« Connexion à… ») : on l'abandonne
+            BluetoothGatt g = gatt; gatt = null; commandChar = null;
+            g.disconnect(); g.close();
+            status("Connexion abandonnée : appuyez de nouveau pour relancer la recherche", false);
+            return;
+        }
         BluetoothManager bm = (BluetoothManager) context.getSystemService(Context.BLUETOOTH_SERVICE);
         BluetoothAdapter adapter = bm == null ? null : bm.getAdapter();
         if (adapter == null) { status("Bluetooth indisponible sur ce téléphone", false); return; }
@@ -116,7 +123,8 @@ public final class BleClient {
                 synchronized (gattOps) { gattOps.clear(); gattBusy = false; }
                 g.close();
                 if (gatt == g) gatt = null;
-                status("Déconnectée", false);
+                status(failure != null ? failure : "Déconnectée", false);   // V-7 : la cause reste affichée
+                failure = null;
             }
         }
 
@@ -126,7 +134,8 @@ public final class BleClient {
             BluetoothGattCharacteristic command = s == null ? null : s.getCharacteristic(BleConfig.CHAR_COMMAND);
             if (measure == null || command == null) {
                 // la connexion est refermée, sinon la carte reste attachée à un client inutile
-                status(s == null ? "Service CMOS absent : vérifiez le firmware" : "Caractéristiques CMOS absentes : vérifiez le firmware", false);
+                failure = s == null ? "Service CMOS absent : vérifiez le firmware" : "Caractéristiques CMOS absentes : vérifiez le firmware";
+                status(failure, false);
                 g.disconnect();
                 return;
             }

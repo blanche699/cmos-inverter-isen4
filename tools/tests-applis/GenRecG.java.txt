@@ -1,0 +1,15 @@
+import java.lang.reflect.*; import java.util.*;
+public class Gen { public static void main(String[] a){
+ StringBuilder s=new StringBuilder("package harness;\n// GENERE par Gen.java : Graphics2D qui delegue tout et enregistre la position des textes dessines\n@SuppressWarnings({\"deprecation\",\"unchecked\"})\npublic final class RecG extends java.awt.Graphics2D {\n final java.awt.Graphics2D d; final java.util.List<Object[]> out;\n public RecG(java.awt.Graphics2D d, java.util.List<Object[]> out){this.d=d;this.out=out;}\n void rec(String t,double x,double y){ java.awt.FontMetrics fm=d.getFontMetrics(); java.awt.geom.Rectangle2D r=new java.awt.geom.Rectangle2D.Double(x,y-fm.getAscent(),fm.stringWidth(t),fm.getAscent()+fm.getDescent()); out.add(new Object[]{t,d.getTransform().createTransformedShape(r).getBounds()}); }\n");
+ Set<String> seen=new HashSet<>();
+ for(Class<?> c:new Class<?>[]{java.awt.Graphics2D.class,java.awt.Graphics.class}) for(Method m:c.getDeclaredMethods()){
+  if(!Modifier.isAbstract(m.getModifiers()))continue; String sig=m.getName()+Arrays.toString(m.getParameterTypes()); if(!seen.add(sig))continue;
+  StringBuilder ps=new StringBuilder(), as=new StringBuilder(); Class<?>[] pt=m.getParameterTypes();
+  for(int i=0;i<pt.length;i++){ if(i>0){ps.append(",");as.append(",");} ps.append(pt[i].getCanonicalName()).append(" a").append(i); as.append("a").append(i);}
+  String rt=m.getReturnType().getCanonicalName(); String body;
+  if(m.getName().equals("create")&&pt.length==0) body="return new RecG((java.awt.Graphics2D)d.create(),out);";
+  else { String call="d."+m.getName()+"("+as+")"; String pre="";
+   if(m.getName().equals("drawString")&&pt[0]==String.class) pre="rec(a0,a1,a2); ";
+   body=pre+(rt.equals("void")?call+";":"return "+call+";"); }
+  s.append(" public ").append(rt).append(" ").append(m.getName()).append("(").append(ps).append("){").append(body).append("}\n"); }
+ s.append("}\n"); System.out.print(s);}}

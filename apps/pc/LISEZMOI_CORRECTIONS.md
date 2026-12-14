@@ -91,3 +91,35 @@ Le rapport de tests v0.3 de Louis (`docs/tests/`) a été fait sur le build du 3
 `CmosModel.java` est maintenant **le même fichier** dans `apps/pc` et `apps/android` : toute modification du modèle se fait dans les deux.
 
 L'application Android n'a pas pu être compilée avec Gradle ici (pas de SDK Android) : le code Java a été vérifié avec un compilateur Java et le modèle comparé au PC. **À recompiler dans Android Studio et à re-tester (AND-01 à AND-11).**
+
+## Défauts trouvés par la campagne de tests automatique (14/12/2026)
+
+Une campagne automatique (modèle, application PC pilotée sous Xvfb, carte simulée sur un port série virtuel, simulateur web dans Chrome) a été lancée sur la v0.3. Elle a confirmé les anomalies de Louis et trouvé 17 autres défauts, corrigés aussi :
+
+| Défaut | Gravité | Correction |
+| --- | --- | --- |
+| NEW-01 | Moyenne | Déconnexion série : le fil de lecture s'arrête et est attendu ; une ligne arrivée après la déconnexion est ignorée |
+| NEW-02 | Majeure (Android) | `CMOS,,,` faisait planter l'appli Android : la lecture des lignes n'accepte plus que `CMOS,<mV>[,<mV>]` |
+| NEW-03 | Moyenne | `CMOS,NaN`, `CMOS,-500`, `CMOS,1650d`, tensions > 5,5 V : ligne ignorée et signalée dans le journal |
+| NEW-04 | Moyenne | Après un enregistrement, l'export demande quoi exporter (courbe du modèle, enregistrement ou charge / décharge) |
+| NEW-05 | Mineure | Linux / macOS : un port inexistant est refusé (plus de faux « Connecté ») |
+| NEW-06 | Mineure | Lignes reçues décodées en UTF-8, longueur bornée |
+| NEW-07 | Mineure | Changer un paramètre en charge / décharge efface l'ancienne transition (tp, axe des temps) |
+| NEW-08 | Mineure | En charge / décharge (simulation), curseur et balayage grisés ; « Effacer le tracé » efface aussi Vout(t) |
+| NEW-09 | Mineure | Virgule décimale partout (écran, graduations, CSV), quelle que soit la langue de Windows |
+| NEW-10 | Moyenne (web) | Paramètres bornés comme sur PC (Vdd 1 à 5 V, Vth 0,2 à 1,5 V et < Vdd/2, k 20 à 1000 µA/V², λ 0 à 0,2) |
+| NEW-11 | Mineure (web) | Libellés des paramètres sur une seule ligne |
+| NEW-12 | Moyenne (web) | Déconnexion Web Serial : le flux est libéré avant de fermer le port |
+| NEW-13 | Moyenne (web) | Web rattrapé en partie : pincement, porteurs par transistor, graduations rondes, Vout mesuré affiché, curseur au mV, CSV au format PC, titre « Simulateur web ». Pas de mode charge / décharge sur le web |
+| NEW-14 | Moyenne (Android) | BLE : une seule recherche à la fois, connexion refermée si le service est absent, file d'attente des écritures (commandes plus perdues), localisation vérifiée (Android ≤ 11) |
+| NEW-15 | Mineure (Android) | Balayage arrêté quand l'appli passe en arrière-plan ; plus de redémarrage de l'activité sur thème sombre / taille de police |
+| NEW-16 | Mineure | Perte de liaison signalée par une fenêtre ; avec la carte, « Balayage auto » devient « Arrêter » pendant le balayage (PC et Android) |
+| NEW-17 | Mineure | VM et pic de courant mis en cache (Android ne recalcule plus VM 60 fois par seconde) ; journal et enregistrement bornés |
+
+## Re-test de la v0.4 (14/12/2026)
+
+Toute la campagne automatique a été relancée sur la v0.4 (écrans 1366 × 768, 1024 × 768 et 1000 × 680). Les derniers écarts trouvés ont été corrigés : texte du ralenti sur deux lignes (ANO-07), panneau de droite plus étroit sur les écrans de moins de 1200 px (ANO-03), carte débranchée détectée sous Linux / macOS sans faire tourner le processeur, Vout(t) qui ne se remplit plus d'une ligne plate après un changement de paramètre, saisie « 0,8 » acceptée sur le web, curseur et « Effacer » en mode charge / décharge sur Android, connexion BLE bloquée qu'on peut abandonner en rappuyant sur « Connecter ».
+
+Résultat final : **physique inchangée** (PC-01 10/10 sur PC, Android et web ; VM et tp identiques à 0,1 % près d'une intégration RK4 indépendante), **aucune vérification en échec**. Détails : `docs/tests/campagne-auto/`. Les bancs de test sont dans `tools/tests-applis/` (voir son README) : `./run_all.sh ../../apps sortie 1366x768`.
+
+Restent à faire sur le matériel réel : compilation Gradle et campagne Android dans Android Studio (AND-01 à AND-11, BLE avec la WB55), port COM sous Windows (ANO-10, déconnexion), affichage sur le vidéoprojecteur de la soutenance.

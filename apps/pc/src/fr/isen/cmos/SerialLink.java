@@ -15,6 +15,7 @@ public final class SerialLink implements Closeable {
     private volatile RandomAccessFile file;
     private volatile Thread reader;
     private volatile boolean running;
+    private boolean timedReads;
 
     public SerialLink(String port) { this.port = port.trim(); }
 
@@ -35,11 +36,13 @@ public final class SerialLink implements Closeable {
             File dev = new File(path);
             if (!dev.exists() || dev.isFile() && !path.startsWith("/dev/"))
                 throw new IOException("Port introuvable : " + path + " (exemple : /dev/ttyACM0)");
-            Process p = new ProcessBuilder("stty", isMac() ? "-f" : "-F", path, String.valueOf(baud), "raw", "-echo")
+            Process p = new ProcessBuilder("stty", isMac() ? "-f" : "-F", path, String.valueOf(baud), "raw", "-echo", "min", "0", "time", "2")
                     .redirectErrorStream(true).start();
             String out = new String(p.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
             if (p.waitFor() != 0) throw new IOException("Impossible de configurer " + path + " : " + out.trim());
         }
+        timedReads = !isWindows();
+        final String path0 = path;
         final RandomAccessFile f = new RandomAccessFile(path, "rw");
         file = f;
         running = true;
@@ -47,10 +50,29 @@ public final class SerialLink implements Closeable {
             // NEW-06 : chaque ligne est décodée en UTF-8 (et non octet par octet) ; longueur bornée (mauvais débit)
             ByteArrayOutputStream lineBuf = new ByteArrayOutputStream();
             byte[] buf = new byte[256];
+            int fastEmpty = 0;
             try {
                 while (running) {
+                    long t0 = System.nanoTime();
                     int n = f.read(buf);
-                    if (n < 0) { if (running) onError.accept("fin de la liaison (carte débranchée ?)"); break; }
+                    if (n <= 0 && timedReads) {
+                        // lecture vide rendue tout de suite (et non après 0,2 s) : le port a disparu (câble débranché)
+                        boolean fast = System.nanoTime() - t0 < 50_000_000L;
+                        fastEmpty = fast ? fastEmpty + 1 : 0;
+                        if (fastEmpty >= 10 || !new File(path0).exists()) {
+                            if (running) onError.accept("carte débranchée (le port " + path0 + " ne répond plus)");
+                            break;
+                        }
+                        if (fast) { try { Thread.sleep(20); } catch (InterruptedException ie) { break; } }
+                        continue;
+                    }
+                    fastEmpty = 0;
+                    if (n <= 0) {
+                        // Linux / macOS : « min 0 time 2 » fait rendre la main à read() toutes les 0,2 s sans données,
+                        // ce qui permet au fil de s'arrêter dès close() (NEW-01). Une carte débranchée lève une IOException.
+                        if (!timedReads) { if (running) onError.accept("fin de la liaison (carte débranchée ?)"); break; }
+                        continue;
+                    }
                     for (int i = 0; i < n && running; i++) {
                         byte b = buf[i];
                         if (b == '\n') {
