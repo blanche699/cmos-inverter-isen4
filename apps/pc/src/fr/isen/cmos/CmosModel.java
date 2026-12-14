@@ -2,7 +2,8 @@ package fr.isen.cmos;
 
 /**
  * Modèle physique de l'inverseur CMOS (modèle quadratique + modulation de longueur de canal).
- * Même modèle que le firmware et l'application Android (voir PROTOCOLE.md).
+ * Même modèle que le firmware (voir PROTOCOLE.md). Fichier IDENTIQUE dans apps/pc et apps/android
+ * (KAN-84, ANO-06) : toute modification se fait dans les deux, sans API propre à Swing ou à Android.
  *
  * Deux usages :
  *  - solve(vin)        : point d'équilibre (régime statique, courbe de transfert) ;
@@ -109,7 +110,7 @@ public final class CmosModel {
         String[] f = line.substring(5).split(",");
         try {
             double vin = Double.parseDouble(f[0].trim()) / 1000.0;
-            double vout = f.length > 1 && !f[1].isBlank() ? Double.parseDouble(f[1].trim()) / 1000.0 : Double.NaN;
+            double vout = f.length > 1 && !f[1].trim().isEmpty() ? Double.parseDouble(f[1].trim()) / 1000.0 : Double.NaN;
             return new double[] { vin, vout };
         } catch (NumberFormatException e) { return null; }
     }

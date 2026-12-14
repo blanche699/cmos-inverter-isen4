@@ -26,8 +26,8 @@ public final class SerialLink implements Closeable {
             String name = port.toUpperCase();
             Process p = new ProcessBuilder("cmd", "/c", "mode", name, "BAUD=" + baud, "PARITY=n", "DATA=8", "STOP=1", "to=off", "dtr=on")
                     .redirectErrorStream(true).start();
-            String out = new String(p.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
-            if (p.waitFor() != 0) throw new IOException("Impossible de configurer " + name + " : " + out.trim());
+            String out = new String(p.getInputStream().readAllBytes(), consoleCharset());
+            if (p.waitFor() != 0) throw new IOException("Impossible de configurer " + name + " (port absent ou déjà ouvert par un autre logiciel). Windows : " + out.trim());
             path = "\\\\.\\" + name;
         } else {
             path = port;
@@ -56,6 +56,17 @@ public final class SerialLink implements Closeable {
         }, "serial-reader");
         reader.setDaemon(true);
         reader.start();
+    }
+
+    /**
+     * ANO-10 : la commande Windows « mode » écrit dans la page de code de la console (OEM : CP850 en français),
+     * pas en UTF-8 ; sinon les accents s'affichent « p�riph�rique ».
+     */
+    static java.nio.charset.Charset consoleCharset() {
+        for (String name : new String[] { System.getProperty("sun.stdout.encoding"), "IBM850", System.getProperty("native.encoding") }) {
+            try { if (name != null) return java.nio.charset.Charset.forName(name); } catch (Exception ignored) { }
+        }
+        return java.nio.charset.Charset.defaultCharset();
     }
 
     private static boolean isMac() { return System.getProperty("os.name").toLowerCase().contains("mac"); }
