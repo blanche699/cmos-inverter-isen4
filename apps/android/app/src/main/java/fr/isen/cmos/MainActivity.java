@@ -50,7 +50,8 @@ public final class MainActivity extends Activity implements BleClient.Listener {
     private TextView status, vinLabel, values, regN, regP, log;
     private SeekBar vinSeek;
     private Button btnConnect, btnLevel, btnSweep, btnPot, btnTheory, btnClear, btnBoardMode, btnParams, btnTransient, btnCsv;
-    private boolean boardSim = true;
+    private boolean boardSim = true, boardSweeping = false;
+    private double vmCache = Double.NaN;
     private String lastInfo = "";
     private InverterView inverter;
     private CurveView curve;
@@ -102,7 +103,7 @@ public final class MainActivity extends Activity implements BleClient.Listener {
         });
         btnPot.setOnClickListener(v -> { if (connected) ble.send("SET,POT"); else Toast.makeText(this, "Disponible une fois la maquette connectée", Toast.LENGTH_SHORT).show(); });
         btnSweep.setOnClickListener(v -> {
-            if (connected) { ble.send("SET,SWEEP"); return; }
+            if (connected) { ble.send(boardSweeping ? "SET,V," + Math.round(state.vin * 1000) : "SET,SWEEP"); return; }   // NEW-16
             if (sweep != null) stopSweep(); else startSweep();
         });
         btnTheory.setOnClickListener(v -> { curve.setShowTheory(!curve.isShowingTheory()); updateButtons(); });
@@ -167,7 +168,7 @@ public final class MainActivity extends Activity implements BleClient.Listener {
         String tp = transientMode ? "\ntp (50 %) = " + (Double.isNaN(tpNs) ? "–" : String.format(Locale.FRANCE, "%.3f ns", tpNs)) : "";
         values.setText(String.format(Locale.FRANCE,
                 "Vout = %.3f V\n%s\nVM   = %.3f V (basculement)\nVGS (NMOS) = %.2f V   VSG (PMOS) = %.2f V%s",
-                shown, current, model.switchingPoint(), state.vgs, state.vsg, tp));
+                shown, current, vm(), state.vgs, state.vsg, tp));
         regN.setText("NMOS : " + state.regN.label);
         regN.setBackgroundColor(InverterView.regionColor(state.regN));
         regP.setText("PMOS : " + state.regP.label);
@@ -177,6 +178,9 @@ public final class MainActivity extends Activity implements BleClient.Listener {
         curve.setState(model, state);
         if (transientMode) curve.setTransient(trace, windowNs, tpNs);
     }
+
+    /** VM mis en cache (NEW-17) : recalculé seulement quand les paramètres changent. */
+    private double vm() { if (Double.isNaN(vmCache)) vmCache = model.switchingPoint(); return vmCache; }
 
     private void updateButtons() {
         btnTheory.setText(curve.isShowingTheory() ? "Théorie : oui" : "Théorie : non");
@@ -262,13 +266,13 @@ public final class MainActivity extends Activity implements BleClient.Listener {
                     double nVth = read(vth, 0.2, 1.5, model.vtn), nKn = read(kn, 20, 1000, model.kn * 1e6),
                             nKp = read(kp, 20, 1000, model.kp * 1e6), nCl = read(cl, 10, 1000, model.cl * 1e15);
                     boolean refused = nVth != parse(vth) || nKn != parse(kn) || nKp != parse(kp) || nCl != parse(cl);
-                    model.vtn = model.vtp = nVth; model.kn = nKn * 1e-6; model.kp = nKp * 1e-6; model.cl = nCl * 1e-15;
+                    model.vtn = model.vtp = nVth; model.kn = nKn * 1e-6; model.kp = nKp * 1e-6; model.cl = nCl * 1e-15; vmCache = Double.NaN;
                     if (!connected) curve.clearTrace();   // nouveaux paramètres : on retrace la courbe
                     if (transientMode) setTransient(true); else setVin(state.vin, Double.NaN);
                     if (refused) Toast.makeText(this, "Valeur hors plage refusée : l'ancienne valeur est gardée", Toast.LENGTH_LONG).show();
                 })
                 .setNeutralButton("Par défaut", (d, w) -> {
-                    model.vtn = model.vtp = 0.7; model.kn = model.kp = 200e-6; model.cl = 100e-15;
+                    model.vtn = model.vtp = 0.7; model.kn = model.kp = 200e-6; model.cl = 100e-15; vmCache = Double.NaN;
                     if (!connected) curve.clearTrace();
                     if (transientMode) setTransient(true); else setVin(state.vin, Double.NaN);
                 })
@@ -350,19 +354,23 @@ public final class MainActivity extends Activity implements BleClient.Listener {
         status.setText(text);
         btnConnect.setText(isConnected ? "Déconnecter" : "Connecter la maquette");
         if (isConnected) { stopSweep(); if (transientMode) setTransient(false); }
+        else { boardSweeping = false; btnSweep.setText(sweep != null ? "Arrêter" : "Balayage"); }
         updateButtons();
         appendLog(text);
     }
 
     @Override public void onLine(String line) {
-        double[] m = CmosModel.parse(line);
+        double[] m = CmosModel.parse(line);   // NEW-02 : une ligne invalide ("CMOS,,,") ne fait plus planter l'appli
         if (m == null) {
+            if (CmosModel.isMalformedMeasure(line)) { appendLog("Ligne ignorée : " + line); return; }
             if (line.startsWith("INFO,")) {
                 String[] f = line.trim().split(",");
                 if (f.length >= 3) {
                     boardSim = f[1].equals("SIM");
                     btnBoardMode.setText(boardSim ? "Carte : calcul" : "Carte : mesure");
                     status.setText("Maquette connectée · " + (boardSim ? "simulation" : "mesure") + " · " + f[2].toLowerCase(Locale.FRANCE));
+                    boardSweeping = f[2].equals("SWEEP");
+                    btnSweep.setText(boardSweeping ? "Arrêter" : "Balayage");
                 }
                 if (line.equals(lastInfo)) return;
                 lastInfo = line;
@@ -401,6 +409,10 @@ public final class MainActivity extends Activity implements BleClient.Listener {
         if (hasBlePermissions()) ble.connect();
         else Toast.makeText(this, "Autorisation Bluetooth refusée", Toast.LENGTH_LONG).show();
     }
+
+    /** NEW-15 : le balayage et l'animation ne tournent pas en arrière-plan. */
+    @Override protected void onPause() { stopSweep(); handler.removeCallbacks(tick); super.onPause(); }
+    @Override protected void onResume() { super.onResume(); if (transientMode) { handler.removeCallbacks(tick); handler.postDelayed(tick, FRAME_MS); } }
 
     @Override protected void onDestroy() { stopSweep(); handler.removeCallbacks(tick); ble.disconnect(); super.onDestroy(); }
 }

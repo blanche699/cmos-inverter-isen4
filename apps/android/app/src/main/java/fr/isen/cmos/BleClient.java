@@ -14,15 +14,21 @@ import android.bluetooth.le.BluetoothLeScanner;
 import android.bluetooth.le.ScanCallback;
 import android.bluetooth.le.ScanResult;
 import android.content.Context;
+import android.location.LocationManager;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayDeque;
 
 /**
  * Client Bluetooth Low Energy : recherche la carte "CMOS-WB55", s'y connecte,
  * s'abonne aux mesures et envoie les commandes. Les permissions sont vérifiées par MainActivity.
+ *
+ * v0.4 (KAN-84, NEW-14) : une seule recherche à la fois, connexion refermée si le service est absent,
+ * file d'attente des écritures GATT (Android n'en accepte qu'une à la fois : les commandes ne sont plus perdues),
+ * vérification de la localisation (obligatoire pour la recherche BLE jusqu'à Android 11).
  */
 @SuppressLint("MissingPermission")
 public final class BleClient {
@@ -35,10 +41,16 @@ public final class BleClient {
     private final Context context;
     private final Listener listener;
     private final Handler main = new Handler(Looper.getMainLooper());
-    private BluetoothLeScanner scanner;
-    private BluetoothGatt gatt;
-    private BluetoothGattCharacteristic commandChar;
-    private boolean scanning;
+    private volatile BluetoothLeScanner scanner;
+    private volatile BluetoothGatt gatt;
+    private volatile BluetoothGattCharacteristic commandChar;
+    private volatile boolean scanning;
+    /** Opérations GATT en attente : une seule à la fois, la suivante part dans onDescriptorWrite / onCharacteristicWrite. */
+    private final ArrayDeque<Runnable> gattOps = new ArrayDeque<>();
+    private boolean gattBusy;
+    private final Runnable scanTimeout = () -> {
+        if (scanning) { stopScan(); status("Carte introuvable : vérifiez qu'elle est alimentée", false); }
+    };
 
     public BleClient(Context context, Listener listener) {
         this.context = context.getApplicationContext();
@@ -51,22 +63,32 @@ public final class BleClient {
 
     /** Lance la recherche de la carte, puis la connexion automatique. */
     public void connect() {
+        if (scanning || gatt != null) return;   // déjà en recherche ou en connexion (double appui)
         BluetoothManager bm = (BluetoothManager) context.getSystemService(Context.BLUETOOTH_SERVICE);
         BluetoothAdapter adapter = bm == null ? null : bm.getAdapter();
         if (adapter == null) { status("Bluetooth indisponible sur ce téléphone", false); return; }
         if (!adapter.isEnabled()) { status("Activez le Bluetooth puis réessayez", false); return; }
+        if (Build.VERSION.SDK_INT < 31 && !locationEnabled()) { status("Activez la localisation : Android en a besoin pour la recherche Bluetooth", false); return; }
         scanner = adapter.getBluetoothLeScanner();
         if (scanner == null) { status("Recherche Bluetooth impossible", false); return; }
         scanning = true;
         status("Recherche de la carte " + BleConfig.NAME_PREFIX + "…", false);
         scanner.startScan(scanCallback);
-        main.postDelayed(() -> {
-            if (scanning) { stopScan(); status("Carte introuvable : vérifiez qu'elle est alimentée", false); }
-        }, BleConfig.SCAN_TIMEOUT_MS);
+        main.removeCallbacks(scanTimeout);
+        main.postDelayed(scanTimeout, BleConfig.SCAN_TIMEOUT_MS);
+    }
+
+    @SuppressWarnings("deprecation")
+    private boolean locationEnabled() {
+        LocationManager lm = (LocationManager) context.getSystemService(Context.LOCATION_SERVICE);
+        if (lm == null) return true;
+        if (Build.VERSION.SDK_INT >= 28) return lm.isLocationEnabled();
+        return lm.isProviderEnabled(LocationManager.GPS_PROVIDER) || lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER);
     }
 
     private void stopScan() {
-        if (scanning && scanner != null) { scanner.stopScan(scanCallback); }
+        main.removeCallbacks(scanTimeout);
+        if (scanning && scanner != null) { try { scanner.stopScan(scanCallback); } catch (IllegalStateException ignored) { /* Bluetooth coupé */ } }
         scanning = false;
     }
 
@@ -91,6 +113,7 @@ public final class BleClient {
                 g.discoverServices();
             } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
                 commandChar = null;
+                synchronized (gattOps) { gattOps.clear(); gattBusy = false; }
                 g.close();
                 if (gatt == g) gatt = null;
                 status("Déconnectée", false);
@@ -98,27 +121,33 @@ public final class BleClient {
         }
 
         @Override public void onServicesDiscovered(BluetoothGatt g, int st) {
-            BluetoothGattService s = g.getService(BleConfig.SERVICE);
-            if (s == null) { status("Service CMOS absent : vérifiez le firmware", false); return; }
-            commandChar = s.getCharacteristic(BleConfig.CHAR_COMMAND);
-            BluetoothGattCharacteristic measure = s.getCharacteristic(BleConfig.CHAR_MEASURE);
-            if (measure == null) { status("Caractéristique de mesure absente", false); return; }
+            BluetoothGattService s = st == BluetoothGatt.GATT_SUCCESS ? g.getService(BleConfig.SERVICE) : null;
+            BluetoothGattCharacteristic measure = s == null ? null : s.getCharacteristic(BleConfig.CHAR_MEASURE);
+            BluetoothGattCharacteristic command = s == null ? null : s.getCharacteristic(BleConfig.CHAR_COMMAND);
+            if (measure == null || command == null) {
+                // la connexion est refermée, sinon la carte reste attachée à un client inutile
+                status(s == null ? "Service CMOS absent : vérifiez le firmware" : "Caractéristiques CMOS absentes : vérifiez le firmware", false);
+                g.disconnect();
+                return;
+            }
+            commandChar = command;
             g.setCharacteristicNotification(measure, true);
             BluetoothGattDescriptor cccd = measure.getDescriptor(BleConfig.CCCD);
-            if (cccd != null) {
-                if (Build.VERSION.SDK_INT >= 33) {
-                    g.writeDescriptor(cccd, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE);
-                } else {
-                    writeDescriptorLegacy(g, cccd);
-                }
-            }
+            if (cccd != null) enqueue(() -> {
+                if (Build.VERSION.SDK_INT >= 33) return g.writeDescriptor(cccd, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE) == 0;
+                return writeDescriptorLegacy(g, cccd);
+            });
+            enqueue(() -> writeNow("GET"));   // l'état (INFO,…) arrive tout de suite
             status("Connectée à la maquette", true);
         }
 
+        @Override public void onDescriptorWrite(BluetoothGatt g, BluetoothGattDescriptor d, int st) { next(); }
+        @Override public void onCharacteristicWrite(BluetoothGatt g, BluetoothGattCharacteristic c, int st) { next(); }
+
         @SuppressWarnings("deprecation")
-        private void writeDescriptorLegacy(BluetoothGatt g, BluetoothGattDescriptor d) {
+        private boolean writeDescriptorLegacy(BluetoothGatt g, BluetoothGattDescriptor d) {
             d.setValue(BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE);
-            g.writeDescriptor(d);
+            return g.writeDescriptor(d);
         }
 
         // Android 13 et plus
@@ -135,30 +164,56 @@ public final class BleClient {
 
     private void deliver(byte[] value) {
         if (value == null) return;
-        String line = new String(value, StandardCharsets.US_ASCII).trim();
+        String line = new String(value, StandardCharsets.UTF_8).trim();
         main.post(() -> listener.onLine(line));
     }
 
-    /** Envoie une commande (SET,HIGH / SET,LOW / SET,POT). */
+    /** Opération GATT : renvoie true si Android l'a acceptée (sa fin est signalée par un rappel). */
+    private interface GattOp { boolean start(); }
+
+    private void enqueue(GattOp op) {
+        synchronized (gattOps) { gattOps.add(() -> { if (!op.start()) next(); }); }
+        main.post(this::drive);
+    }
+
+    private void drive() {
+        Runnable r;
+        synchronized (gattOps) {
+            if (gattBusy || gattOps.isEmpty()) return;
+            gattBusy = true; r = gattOps.poll();
+        }
+        r.run();
+    }
+
+    private void next() {
+        synchronized (gattOps) { gattBusy = false; }
+        main.post(this::drive);
+    }
+
+    /** Envoie une commande (SET,HIGH / SET,LOW / SET,POT / SET,SWEEP / SET,V,<mV> / MODE,… / GET), dans l'ordre, sans en perdre. */
     public void send(String command) {
         if (gatt == null || commandChar == null) return;
+        enqueue(() -> writeNow(command));
+    }
+
+    private boolean writeNow(String command) {
+        BluetoothGatt g = gatt; BluetoothGattCharacteristic c = commandChar;
+        if (g == null || c == null) return false;
         byte[] data = command.getBytes(StandardCharsets.US_ASCII);
-        if (Build.VERSION.SDK_INT >= 33) {
-            gatt.writeCharacteristic(commandChar, data, BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT);
-        } else {
-            writeLegacy(data);
-        }
+        if (Build.VERSION.SDK_INT >= 33) return g.writeCharacteristic(c, data, BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT) == 0;
+        return writeLegacy(g, c, data);
     }
 
     @SuppressWarnings("deprecation")
-    private void writeLegacy(byte[] data) {
-        commandChar.setValue(data);
-        commandChar.setWriteType(BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT);
-        gatt.writeCharacteristic(commandChar);
+    private boolean writeLegacy(BluetoothGatt g, BluetoothGattCharacteristic c, byte[] data) {
+        c.setValue(data);
+        c.setWriteType(BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT);
+        return g.writeCharacteristic(c);
     }
 
     public void disconnect() {
         stopScan();
-        if (gatt != null) { gatt.disconnect(); }
+        BluetoothGatt g = gatt;
+        if (g != null) g.disconnect();
     }
 }

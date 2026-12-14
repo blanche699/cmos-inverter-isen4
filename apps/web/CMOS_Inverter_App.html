@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CMOS Inverter – Application PC</title>
+<title>CMOS Inverter – Simulateur web</title>
 <style>
 /* Layout : barre de commande en haut, coupe animée + courbes au centre, mesures à droite. Palette : électrons bleus, trous rouges, silicium gris. */
 :root{
@@ -51,8 +51,8 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 details summary{cursor:pointer;font-weight:600}
 .params{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}
-.params label{display:grid;gap:2px;font-size:12px;color:var(--muted)}
-.params input{font:inherit;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);width:100%}
+.params label{display:block;font-size:12px;color:var(--muted)} /* NEW-11 : libellé sur une seule ligne */
+.params input{display:block;margin-top:2px;font:inherit;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);width:100%}
 #log{font-family:var(--mono);font-size:12px;height:110px;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px;white-space:pre-wrap}
 .status{font-weight:600}
 .status.ok{color:var(--sat)} .status.bad{color:var(--pmos)}
@@ -99,7 +99,7 @@ code{font-family:var(--mono);font-size:12.5px;background:var(--bg);padding:1px 4
       <h2>Commande de Vin</h2>
       <div class="slider">
         <span>0 V</span>
-        <input type="range" id="vin" min="0" max="3.3" step="0.01" value="0" aria-label="Tension d'entrée Vin">
+        <input type="range" id="vin" min="0" max="3.3" step="0.001" value="0" aria-label="Tension d'entrée Vin">
         <span id="vddLbl">3,3 V</span>
       </div>
       <div class="row" style="margin-top:10px;justify-content:space-between">
@@ -186,28 +186,32 @@ function solve(vin){
   else if (vovP <= 0) vout = 0;
   else { let a=0, b=P.vdd; for (let k=0;k<60;k++){ const m=(a+b)/2; if (f(m) > 0) b=m; else a=m; } vout=(a+b)/2; }
   const n = mos(vovN, vout, P.kn, P.lam), p = mos(vovP, P.vdd-vout, P.kp, P.lam);
-  return {vin, vout, id:(n.i+p.i)/2, regN:n.reg, regP:p.reg, vgs:vin, vds:vout, vsg:P.vdd-vin, vsd:P.vdd-vout};
+  return {vin, vout, id:(n.i+p.i)/2, idN:n.i, idP:p.i, regN:n.reg, regP:p.reg, vgs:vin, vds:vout, vsg:P.vdd-vin, vsd:P.vdd-vout};
 }
 function switchPoint(){ let a=0,b=P.vdd; for(let k=0;k<50;k++){const m=(a+b)/2; if(solve(m).vout>m) a=m; else b=m;} return (a+b)/2; }
 
 /* ---------- État ---------- */
-let mode = "sim", vin = 0, state = solve(0), curve = [], meas = [], rec = [], sweep = null, port = null, reader = null;
+let mode = "sim", vin = 0, state = solve(0), curve = [], meas = [], rec = [], sweep = null, port = null, reader = null, pipeDone = null, shownVout = null, vmCache = null;
 const REG = {off:["Bloqué","--off"], lin:["Linéaire","--lin"], sat:["Saturé","--sat"]};
-function rebuildCurve(){ curve=[]; for(let i=0;i<=200;i++){ const v=P.vdd*i/200; const s=solve(v); curve.push([v,s.vout,s.id]); } }
+function rebuildCurve(){ vmCache = null; curve=[]; for(let i=0;i<=200;i++){ const v=P.vdd*i/200; const s=solve(v); curve.push([v,s.vout,s.id]); } }
 function setVin(v, measuredVout){
   vin = Math.max(0, Math.min(P.vdd, v));
-  state = solve(vin);
+  state = solve(vin); shownVout = measuredVout;
   if (measuredVout != null){ meas.push([vin, measuredVout]); if (meas.length>400) meas.shift(); }
-  if (rec.recording) rec.push([new Date().toISOString(), vin, state.vout, state.id, measuredVout ?? "", state.regN, state.regP]);
+  if (rec.recording && rec.length < 72000) rec.push([stamp(), vin, state.vout, state.id, measuredVout ?? "", state.regN, state.regP]);
   render();
 }
 
+/* même horodatage que le PC (heure locale, avec la date) : 2026-12-14 09:41:07.215 */
+function stamp(){ const d=new Date(), z=(n,l=2)=>String(n).padStart(l,"0");
+  return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}.${z(d.getMilliseconds(),3)}`; }
+function vm(){ if (vmCache === null) vmCache = switchPoint(); return vmCache; }
 /* ---------- Rendu des valeurs ---------- */
 function render(){
-  $("vin").value = vin; $("vinVal").textContent = fr(vin) + " V";
-  $("vout").textContent = fr(state.vout) + " V";
+  $("vin").value = vin; $("vinVal").textContent = fr(vin,3) + " V";
+  $("vout").textContent = fr(shownVout ?? state.vout, 3) + " V";   // Vout mesuré par la carte s'il est envoyé (comme le PC)
   $("idv").textContent = fr(state.id*1e6,1) + " µA";
-  $("vm").textContent = fr(switchPoint()) + " V";
+  $("vm").textContent = fr(vm(),3) + " V";
   $("vgs").textContent = fr(state.vgs)+" V"; $("vds").textContent = fr(state.vds)+" V";
   $("vsg").textContent = fr(state.vsg)+" V"; $("vsd").textContent = fr(state.vsd)+" V";
   for (const [k, r] of [["N", state.regN], ["P", state.regP]]){
@@ -224,12 +228,15 @@ function fit(c){ const r=c.getBoundingClientRect(), dpr=window.devicePixelRatio|
 function drawVTC(){
   const {x,w,h} = fit(vtc); const L=46,R=56,T=12,B=34, pw=w-L-R, ph=h-T-B;
   const ink=css("--ink"), mu=css("--muted"), li=css("--line");
-  const imax = Math.max(...curve.map(p=>p[2]))*1.15 || 1;
-  const X=v=>L+v/P.vdd*pw, Y=v=>T+ph-v/P.vdd*ph, YI=i=>T+ph-i/imax*ph;
+  // graduations rondes, comme sur PC : 0,5 V et 25 µA
+  const ipk = Math.max(...curve.map(p=>p[2]))*1e6 || 1, st = niceStep(ipk*1.1, 5), imaxU = Math.max(st, Math.ceil(ipk*1.05/st)*st), imax = imaxU*1e-6;
+  const vmax = Math.ceil(P.vdd/0.5)*0.5;
+  const X=v=>L+v/P.vdd*pw, Y=v=>T+ph-v/vmax*ph, YI=i=>T+ph-i/imax*ph;
   x.font="12px "+css("--font"); x.lineWidth=1;
-  for(let k=0;k<=5;k++){ const v=P.vdd*k/5; x.strokeStyle=li; x.beginPath(); x.moveTo(X(v),T); x.lineTo(X(v),T+ph); x.moveTo(L,Y(v)); x.lineTo(L+pw,Y(v)); x.stroke();
-    x.fillStyle=mu; x.textAlign="center"; x.fillText(fr(v,1),X(v),T+ph+16); x.textAlign="right"; x.fillText(fr(v,1),L-6,Y(v)+4);
-    x.textAlign="left"; x.fillText(fr(imax*1e6*k/5,0),L+pw+6,YI(imax*k/5)+4); }
+  const lab = v => v.toLocaleString("fr-FR",{maximumFractionDigits:2});
+  for(let v=0; v<=P.vdd+1e-9; v+=0.5){ x.strokeStyle=li; x.beginPath(); x.moveTo(X(v),T); x.lineTo(X(v),T+ph); x.stroke(); x.fillStyle=mu; x.textAlign="center"; x.fillText(lab(v),X(v),T+ph+16); }
+  for(let v=0; v<=vmax+1e-9; v+=0.5){ x.strokeStyle=li; x.beginPath(); x.moveTo(L,Y(v)); x.lineTo(L+pw,Y(v)); x.stroke(); x.fillStyle=mu; x.textAlign="right"; x.fillText(lab(v),L-6,Y(v)+4); }
+  x.textAlign="left"; for(let v=0; v<=imaxU+1e-9; v+=st) x.fillText(lab(v),L+pw+6,YI(v*1e-6)+4);
   x.fillStyle=mu; x.textAlign="center"; x.fillText("Vin (V)", L+pw/2, h-4);
   x.save(); x.translate(12,T+ph/2); x.rotate(-Math.PI/2); x.fillText("Vout (V)",0,0); x.restore();
   x.save(); x.translate(w-8,T+ph/2); x.rotate(Math.PI/2); x.fillText("Id (µA)",0,0); x.restore();
@@ -241,6 +248,14 @@ function drawVTC(){
   x.beginPath(); x.arc(X(vin),YI(state.id),4.5,0,7); x.fill(); x.stroke();
 }
 
+function niceStep(range, n){ const raw=range/Math.max(1,n), mag=Math.pow(10,Math.floor(Math.log10(raw))), f=raw/mag;
+  return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*mag; }
+/* Épaisseur du canal (u = 0 source, 1 drain) : s'amincit vers le drain en linéaire, pincé avant le drain en saturation (comme le PC) */
+function thickness(u, ov, vds, str){
+  if (ov <= 0) return 0; const t0 = 6+10*str, r = Math.min(1, vds/ov);
+  if (r < 1) return t0*Math.sqrt(Math.max(0, 1-r*u));
+  const up = 0.86; return u <= up ? t0*Math.sqrt(Math.max(0.04, 1-u/up)) : 0;
+}
 /* ---------- Coupe animée ---------- */
 const cut = $("cut"); const parts = {N:[], P:[]};
 for (let i=0;i<40;i++){ parts.N.push({u:Math.random(), y:Math.random()}); parts.P.push({u:Math.random(), y:Math.random()}); }
@@ -256,18 +271,19 @@ function drawCut(now){
   x.fillStyle="#1d2633"; x.font="bold 15px "+css("--font");
   x.fillText("Substrat P", 40,268); x.fillText("Caisson N", 840,236);
   const tr = [
-    {k:"N", x0:80, cs:"#9db8ef", lab:"NMOS", col:css("--nmos"), src:"S (GND)", drn:"D (Vout)", ovs: state.vgs-P.vtn, reg:state.regN, dir:1},
-    {k:"P", x0:580, cs:"#f2a7a1", lab:"PMOS", col:css("--pmos"), src:"S (Vdd)", drn:"D (Vout)", ovs: state.vsg-P.vtp, reg:state.regP, dir:1},
+    {k:"N", x0:80, cs:"#9db8ef", lab:"NMOS", col:css("--nmos"), src:"S (GND)", drn:"D (Vout)", ovs: state.vgs-P.vtn, vds: state.vds, i: state.idN, reg:state.regN, dir:1},
+    {k:"P", x0:580, cs:"#f2a7a1", lab:"PMOS", col:css("--pmos"), src:"S (Vdd)", drn:"D (Vout)", ovs: state.vsg-P.vtp, vds: state.vsd, i: state.idP, reg:state.regP, dir:1},
   ];
-  const imax = Math.max(...curve.map(p=>p[2])) || 1;
+  const imax = solve(vm()).id || 1;
   for (const t of tr){
     const sX=t.x0, dX=t.x0+260, gX=t.x0+110, gW=150;
     // source / drain
     x.fillStyle=t.cs; x.fillRect(sX,150,110,40); x.fillRect(dX,150,110,40);
-    x.fillStyle="#1d2633"; x.font="13px "+css("--font"); x.fillText(t.k==="N"?"n+":"p+", sX+45,175); x.fillText(t.k==="N"?"n+":"p+", dX+45,175);
     // canal
     const strength = Math.max(0, Math.min(1, t.ovs/(P.vdd-P.vtn)));
-    if (strength>0){ x.fillStyle=`rgba(244,211,94,${0.25+0.75*strength})`; x.fillRect(gX,150,gW,6+10*strength); }
+    if (strength>0){ x.fillStyle=`rgba(244,211,94,${0.25+0.75*strength})`; x.beginPath(); x.moveTo(gX,150);
+      for (let i=0;i<=40;i++){ const u=i/40; x.lineTo(gX+u*gW, 150+thickness(u,t.ovs,t.vds,strength)); } x.lineTo(gX+gW,150); x.closePath(); x.fill();
+      if (t.reg==="sat"){ x.fillStyle="#8a6d00"; x.font="11px "+css("--font"); x.fillText("pincement", gX+gW-52, 205); } }
     // oxyde + grille
     x.fillStyle="#f4ecc2"; x.fillRect(gX,140,gW,10);
     x.fillStyle="#6b717c"; x.fillRect(gX,100,gW,40);
@@ -282,7 +298,7 @@ function drawCut(now){
     // LED du canal (5) sur la grille
     for (let i=0;i<5;i++){ const lit = strength > i/5; x.fillStyle = lit ? `rgba(244,211,94,${0.35+0.65*strength})` : "#4b515b"; x.beginPath(); x.arc(gX+15+i*30,88,6,0,7); x.fill(); }
     // porteurs : vitesse ∝ courant
-    const id = state.id, speed = (id/imax < 1e-4) ? 0 : 1.6*Math.min(1.2, id/imax);  // KAN-73 : aucun mouvement si Id = 0
+    const id = t.i, speed = (id/imax < 1e-4) ? 0 : 1.6*Math.min(1.2, id/imax);  // courant DU transistor : aucun mouvement s'il est nul
     const arr = parts[t.k];
     x.fillStyle = t.col;
     for (const p of arr){
@@ -290,15 +306,19 @@ function drawCut(now){
       const xx = (t.k==="N") ? sX+55 + p.u*(dX+55-(sX+55)) : sX+55 + p.u*(dX+55-(sX+55));
       const inChan = xx>gX && xx<gX+gW;
       if (strength<=0 && inChan) continue;
-      const yy = inChan ? 152 + p.y*(4+10*strength) : 155 + p.y*30;
+      let yy = 155 + p.y*30;
+      if (inChan){ const th = thickness((xx-gX)/gW, t.ovs, t.vds, strength); yy = th <= 0.5 ? 152 + p.y*3 : 151 + p.y*Math.max(1, th-2); }
       x.beginPath(); x.arc(xx,yy,3.2,0,7); x.fill();
     }
+    // ANO-13 : étiquettes n+ / p+ après les porteurs, sur fond clair
+    x.font="bold 13px "+css("--font"); const lb = t.k==="N"?"n+":"p+", lw = x.measureText(lb).width;
+    for (const bx of [sX, dX]){ x.fillStyle="rgba(255,255,255,.85)"; x.fillRect(bx+55-lw/2-4,162,lw+8,18); x.fillStyle="#1d2633"; x.fillText(lb, bx+55-lw/2, 176); }
   }
   // valeur de sortie (drains reliés)
   x.fillStyle=ink; x.font="bold 14px "+css("--font"); x.textAlign="center";
-  x.fillText("Drains reliés : Vout = "+fr(state.vout)+" V", 500,30);
+  x.fillText("Drains reliés : Vout = "+fr(state.vout,3)+" V", 500,30);
   x.textAlign="left";
-  x.textAlign="center"; x.fillText("Grilles reliées : Vin = "+fr(vin)+" V", 500,292); x.textAlign="left";
+  x.textAlign="center"; x.fillText("Grilles reliées : Vin = "+fr(vin,3)+" V", 500,292); x.textAlign="left";
   x.restore();
   requestAnimationFrame(drawCut);
 }
@@ -319,14 +339,21 @@ $("btnRec").addEventListener("click", () => {
 });
 $("btnCsv").addEventListener("click", () => {
   const rows = rec.length ? rec : curve.map(p => ["", p[0], p[1], p[2], "", solve(p[0]).regN, solve(p[0]).regP]);
-  const head = "horodatage;vin_V;vout_modele_V;id_A;vout_mesure_V;regime_NMOS;regime_PMOS";
-  const csv = "﻿" + head + "\r\n" + rows.map(r => r.map(v => typeof v === "number" ? String(v).replace(".", ",") : v).join(";")).join("\r\n");
+  // même format que le PC v0.4 : décimales fixes, virgule, courant en µA, régimes en toutes lettres
+  const head = "horodatage;vin_V;vout_modele_V;id_uA;vout_mesure_V;regime_NMOS;regime_PMOS";
+  const n = (v,d) => typeof v === "number" ? v.toFixed(d).replace(".", ",").replace(/^-(0,0*)$/,"$1") : v;
+  const csv = "\ufeff" + head + "\r\n" + rows.map(r => [r[0], n(r[1],4), n(r[2],4), n(r[3]*1e6,3), n(r[4],4), REG[r[5]][0], REG[r[6]][0]].join(";")).join("\r\n");
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], {type:"text/csv"}));
   a.download = rec.length ? "mesures_cmos.csv" : "courbe_modele_cmos.csv"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
 });
-for (const [id,key,scale] of [["pVdd","vdd",1],["pVtn","vtn",1],["pVtp","vtp",1],["pKn","kn",1e-6],["pKp","kp",1e-6],["pLam","lam",1]]){
+// NEW-10 : mêmes bornes que l'application PC ; une valeur refusée est remplacée par l'ancienne
+for (const [id,key,scale,min,max] of [["pVdd","vdd",1,1,5],["pVtn","vtn",1,0.2,1.5],["pVtp","vtp",1,0.2,1.5],["pKn","kn",1e-6,20,1000],["pKp","kp",1e-6,20,1000],["pLam","lam",1,0,0.2]]){
+  $(id).min = min; $(id).max = max;
   $(id).addEventListener("change", e => {
-    const v = parseFloat(e.target.value); if (!isFinite(v) || v < 0) return;
+    const v = parseFloat(String(e.target.value).replace(",", "."));
+    const vdd = key==="vdd" ? v : P.vdd, vth = key==="vtn"||key==="vtp" ? v : Math.max(P.vtn, P.vtp);
+    if (!isFinite(v) || v < min || v > max || 2*vth >= vdd) {
+      log(`Valeur refusée : ${e.target.value} (plage ${min} à ${max}, et Vth < Vdd/2)`); e.target.value = +(P[key]/scale).toPrecision(6); return; }
     P[key] = v*scale; $("vin").max = P.vdd; $("vddLbl").textContent = fr(P.vdd,1)+" V"; meas = []; rebuildCurve(); setVin(Math.min(vin,P.vdd));
   });
 }
@@ -343,12 +370,12 @@ function setMode(m){
 $("mSim").addEventListener("click", () => setMode("sim"));
 $("mBoard").addEventListener("click", () => { setMode("board"); if (!("serial" in navigator)) { $("conn").textContent = "Web Serial indisponible : ouvrez ce fichier dans Edge ou Chrome"; $("conn").className="status bad"; $("btnConnect").disabled = true; } });
 $("btnConnect").addEventListener("click", async () => {
-  if (port) { try { reader && await reader.cancel(); await port.close(); } catch(e){} port=null; $("btnConnect").textContent="Connecter la carte"; $("conn").textContent="Déconnectée"; $("conn").className="status"; setMode("board"); return; }
+  if (port) { try { if (reader) await reader.cancel(); if (pipeDone) await pipeDone.catch(()=>{}); await port.close(); } catch(e){ log("Fermeture du port : " + e.message); } port=null; reader=null; pipeDone=null; $("btnConnect").textContent="Connecter la carte"; $("conn").textContent="Déconnectée"; $("conn").className="status"; setMode("board"); return; }
   try {
     port = await navigator.serial.requestPort();
     await port.open({ baudRate: 115200 });
     $("btnConnect").textContent = "Déconnecter"; $("conn").textContent = "Connectée"; $("conn").className = "status ok"; setMode("board"); log("Port ouvert à 115200 bauds");
-    const dec = new TextDecoderStream(); port.readable.pipeTo(dec.writable).catch(()=>{}); reader = dec.readable.getReader();
+    const dec = new TextDecoderStream(); pipeDone = port.readable.pipeTo(dec.writable); pipeDone.catch(()=>{}); reader = dec.readable.getReader();
     let buf = "";
     while (true) {
       const {value, done} = await reader.read(); if (done) break;
@@ -360,9 +387,10 @@ $("btnConnect").addEventListener("click", async () => {
 function handleLine(line){
   if (!line) return;
   if (!line.startsWith("CMOS,")) { log(line); return; }
-  const f = line.slice(5).split(",").map(s => parseFloat(s));
-  if (!isFinite(f[0])) { log("Ligne ignorée : " + line); return; }
-  setVin(f[0]/1000, isFinite(f[1]) ? f[1]/1000 : null);
+  // NEW-03 : seulement des entiers en mV, 5,5 V au maximum (même règle que le PC et Android)
+  const m = /^CMOS,(\d{1,5})(?:,(\d{1,5})?)?$/.exec(line);
+  if (!m || +m[1] > 5500 || (m[2] && +m[2] > 5500)) { log("Ligne ignorée (mesure invalide) : " + line); return; }
+  setVin(+m[1]/1000, m[2] ? +m[2]/1000 : null);
 }
 // pour tester sans carte depuis la console : window.cmosTest("CMOS,1650,1700")
 window.cmosTest = handleLine;

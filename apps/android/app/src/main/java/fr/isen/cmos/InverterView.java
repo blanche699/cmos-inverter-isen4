@@ -46,9 +46,13 @@ public final class InverterView extends View {
 
     /** Courant de référence pour la vitesse : pic statique, ou courant de saturation en mode charge / décharge. */
     private double iRef() {
-        double i = transientMode ? model.iMaxSat() : model.solve(model.switchingPoint()).id;
-        return i <= 0 ? 1 : i;
+        if (transientMode) { double i = model.iMaxSat(); return i <= 0 ? 1 : i; }
+        // NEW-17 : le pic de courant n'est recalculé que si les paramètres changent (avant : 60 fois par seconde)
+        String key = model.vdd + "|" + model.vtn + "|" + model.vtp + "|" + model.kn + "|" + model.kp + "|" + model.lambda;
+        if (!key.equals(peakKey)) { peak = model.solve(model.switchingPoint()).id; peakKey = key; }
+        return peak <= 0 ? 1 : peak;
     }
+    private double peak; private String peakKey = "";
 
     @Override protected void onDraw(Canvas c) {
         super.onDraw(c);

@@ -43,7 +43,9 @@ public final class MainApp extends JFrame {
     static final Color NMOS = new Color(0x2F6FDF), PMOS = new Color(0xD6453D), CHANNEL = new Color(0xF4D35E),
             OFF = new Color(0x8A93A3), LIN = new Color(0xE0A100), SAT = new Color(0x1F9D5A), ACCENT = new Color(0x2A5BD7),
             INK = new Color(0x1D2633);
-    static final DecimalFormat F2 = new DecimalFormat("0.00"), F1 = new DecimalFormat("0.0"), F3 = new DecimalFormat("0.000");
+    // NEW-09 : virgule décimale partout (écran, graduations et CSV), quelle que soit la langue de Windows
+    static final java.text.DecimalFormatSymbols FR = java.text.DecimalFormatSymbols.getInstance(Locale.FRANCE);
+    static final DecimalFormat F2 = new DecimalFormat("0.00", FR), F1 = new DecimalFormat("0.0", FR), F3 = new DecimalFormat("0.000", FR);
 
     final CmosModel model = new CmosModel();
     CmosModel.State state = model.solve(0);
@@ -53,7 +55,7 @@ public final class MainApp extends JFrame {
     final JCheckBox theoryBox = new JCheckBox("Afficher la courbe théorique", false);
     final JButton clearBtn = new JButton("Effacer le tracé");
     final JComboBox<String> boardMode = new JComboBox<>(new String[] { "Vout calculé (sans transistor)", "Vout mesuré (maquette, A1)" });
-    boolean boardModeUpdating = false, sliderSync = false;
+    boolean boardModeUpdating = false, sliderSync = false, boardSweeping = false;
     String lastInfo = "";
     final List<String> recording = new ArrayList<>();
     boolean recordingOn = false;
@@ -137,9 +139,13 @@ public final class MainApp extends JFrame {
             stopSweep(); setVin(target, Double.NaN);
         });
         potBtn.addActionListener(e -> { if (link != null) send("SET,POT"); });
-        sweepBtn.addActionListener(e -> { if (link != null) send("SET,SWEEP"); else toggleSweep(); });
+        sweepBtn.addActionListener(e -> {
+            if (link == null) { toggleSweep(); return; }
+            // NEW-16 : avec la carte aussi, le même bouton lance et arrête le balayage
+            if (boardSweeping) send("SET,V," + Math.round(state.vin * 1000)); else send("SET,SWEEP");
+        });
         theoryBox.addActionListener(e -> curve.repaint());
-        clearBtn.addActionListener(e -> { vtrace.clear(); curve.repaint(); });
+        clearBtn.addActionListener(e -> { vtrace.clear(); if (transientMode) { trace.clear(); tpNs = Double.NaN; stepTarget = Double.NaN; } curve.repaint(); });
         boardMode.addActionListener(e -> { if (link != null && !boardModeUpdating) send(boardMode.getSelectedIndex() == 0 ? "MODE,SIM" : "MODE,MES"); });
         connectBtn.addActionListener(e -> toggleConnection());
         modeBox.addActionListener(e -> updateMode());
@@ -154,7 +160,7 @@ public final class MainApp extends JFrame {
         setVin(0, Double.NaN);
     }
 
-    static final int MIN_W = 1000, MIN_H = 680;
+    static final int MIN_W = 1000, MIN_H = 680, MAX_RECORDING = 72_000, MAX_LOG_CHARS = 20_000;
     /** Courant net en dessous duquel la capacité de sortie est « stable » (ANO-02). */
     static final double STABLE_CURRENT = 0.1e-6;
 
@@ -168,6 +174,10 @@ public final class MainApp extends JFrame {
         if (getWidth() >= scr.width || getHeight() >= scr.height) setExtendedState(getExtendedState() | MAXIMIZED_BOTH);
     }
 
+    /** VM mis en cache (NEW-17) : recalculé seulement quand les paramètres changent. */
+    double vmCache = Double.NaN;
+    double vm() { if (Double.isNaN(vmCache)) vmCache = model.switchingPoint(); return vmCache; }
+
     // ---------- état ----------
     void setVin(double vin, double measuredVout) {
         double old = state.vin;
@@ -180,6 +190,10 @@ public final class MainApp extends JFrame {
         }
         shownVout = measuredVout;
         if (!transientMode) vtrace.put((int) Math.round(state.vin * 1000 / 20), Double.isNaN(measuredVout) ? state.vout : measuredVout);
+        if (recordingOn && recording.size() >= MAX_RECORDING) {   // NEW-17 : 10 Hz pendant 2 h au maximum
+            recordingOn = false; logLine("Enregistrement arrêté : " + MAX_RECORDING + " mesures atteintes");
+            recBtn.setText("Enregistrer (" + recording.size() + ")");
+        }
         if (recordingOn) {
             recording.add(LocalDateTime.now().format(STAMP) + ";" + num(state.vin, 4) + ";" + num(state.vout, 4) + ";" + num(state.id * 1e6, 3) + ";"
                     + (Double.isNaN(measuredVout) ? "" : num(measuredVout, 4)) + ";" + state.regN.label + ";" + state.regP.label);
@@ -195,7 +209,7 @@ public final class MainApp extends JFrame {
         voutLbl.setText(F3.format(!transientMode && !Double.isNaN(shownVout) ? shownVout : state.vout) + " V");
         if (transientMode) idLbl.setText("N " + F1.format(state.idN * 1e6) + " · P " + F1.format(state.idP * 1e6) + " µA");
         else idLbl.setText(F1.format(state.id * 1e6) + " µA");
-        vmLbl.setText(F3.format(model.switchingPoint()) + " V");
+        vmLbl.setText(F3.format(vm()) + " V");
         tpLbl.setText(transientMode ? (Double.isNaN(tpNs) ? "–" : F3.format(tpNs) + " ns") : "–");
         vgsLbl.setText(F2.format(state.vgs) + " V"); vdsLbl.setText(F2.format(state.vds) + " V");
         vsgLbl.setText(F2.format(state.vsg) + " V"); vsdLbl.setText(F2.format(state.vsd) + " V");
@@ -249,6 +263,7 @@ public final class MainApp extends JFrame {
     void setTransient(boolean on) {
         stopSweep();                       // le balayage n'a pas de sens pendant une charge / décharge
         sweepBtn.setEnabled(!on || link != null);
+        vinSlider.setEnabled(!on || link != null);   // NEW-08 : en charge / décharge, Vin bascule avec « Niveau HAUT / BAS »
         transientMode = on;
         trace.clear(); tNs = 0; tpNs = Double.NaN; stepTarget = Double.NaN; windowNs = 4.5 * model.tau() * 1e9;
         if (!on) state = model.solve(state.vin);
@@ -266,7 +281,9 @@ public final class MainApp extends JFrame {
         model.kp = ((Number) kpSp.getValue()).doubleValue() * 1e-6;
         model.cl = ((Number) clSp.getValue()).doubleValue() * 1e-15;
         if (link == null) vtrace.clear();   // nouveaux paramètres : on retrace la courbe
-        if (transientMode) { windowNs = Math.max(windowNs, 4.5 * model.tau() * 1e9);
+        vmCache = Double.NaN;
+        if (transientMode) {   // NEW-07 : nouvelle transition, nouvelle échelle de temps, ancien tp effacé
+            trace.clear(); tNs = 0; tpNs = Double.NaN; stepTarget = Double.NaN; windowNs = 4.5 * model.tau() * 1e9;
             slowLbl.setText(slowHint()); }
         setVin(state.vin, Double.NaN);
     }
@@ -289,26 +306,36 @@ public final class MainApp extends JFrame {
         portField.setEnabled(board && link == null); connectBtn.setEnabled(board);
         if (!board && link != null) toggleConnection();
         potBtn.setEnabled(link != null); boardMode.setEnabled(link != null);
+        sweepBtn.setEnabled(!transientMode || link != null); vinSlider.setEnabled(!transientMode || link != null);
         srcLbl.setText(link != null ? "Carte (" + portField.getText() + ")" : "Modèle");
     }
 
     void toggleConnection() {
-        if (link != null) { link.close(); link = null; connectBtn.setText("Connecter"); logLine("Déconnecté"); updateMode(); return; }
+        if (link != null) { link.close(); link = null; boardSweeping = false; sweepBtn.setText("Balayage auto"); connectBtn.setText("Connecter"); logLine("Déconnecté"); updateMode(); return; }
         stopSweep();
         SerialLink l = new SerialLink(portField.getText());
         try {
             l.open(115200,
                     line -> SwingUtilities.invokeLater(() -> {
+                        if (link != l) return;              // NEW-01 : ligne arrivée après la déconnexion
                         double[] m = CmosModel.parse(line);
                         if (m != null) { setVin(m[0], m[1]); return; }
+                        if (CmosModel.isMalformedMeasure(line)) { logLine("Ligne ignorée (mesure invalide) : " + line); return; }
                         if (line.startsWith("INFO,")) { if (!line.equals(lastInfo)) { lastInfo = line; logLine(line); } onInfo(line.trim().split(",")); }
                         else logLine(line);
                     }),
-                    err -> SwingUtilities.invokeLater(() -> { logLine("Erreur : " + err); if (link != null) toggleConnection(); }));
+                    err -> SwingUtilities.invokeLater(() -> {
+                        if (link != l) return;
+                        logLine("Erreur : " + err); toggleConnection();
+                        // NEW-16 : la perte de liaison est montrée, pas seulement écrite dans le journal
+                        JOptionPane.showMessageDialog(this, "La liaison avec la carte a été perdue (" + err + ").\n"
+                                + "Vérifiez le câble USB ou le pont Bluetooth, puis cliquez sur « Connecter ».",
+                                "Liaison perdue", JOptionPane.WARNING_MESSAGE);
+                    }));
             link = l; connectBtn.setText("Déconnecter"); logLine("Connecté à " + portField.getText() + " (115200 bauds)");
         } catch (Exception ex) {
             logLine("Connexion impossible : " + ex.getMessage());
-            JOptionPane.showMessageDialog(this, "Impossible d'ouvrir " + portField.getText() + ".\nVérifiez le numéro du port (Gestionnaire de périphériques → Ports COM).",
+            JOptionPane.showMessageDialog(this, "Impossible d'ouvrir " + portField.getText() + ".\nVérifiez le numéro du port (Gestionnaire de périphériques → Ports COM).\n\nDétail : " + ex.getMessage(),
                     "Port série", JOptionPane.WARNING_MESSAGE);
         }
         updateMode();
@@ -320,6 +347,8 @@ public final class MainApp extends JFrame {
         boolean sim = f[1].equals("SIM");
         String src = switch (f[2]) { case "SWEEP" -> "balayage"; case "POT" -> "potentiomètre"; case "HIGH" -> "niveau haut"; case "LOW" -> "niveau bas"; default -> "valeur fixe"; };
         srcLbl.setText("Carte : " + (sim ? "simulation" : "mesure") + ", " + src);
+        boardSweeping = f[2].equals("SWEEP");
+        sweepBtn.setText(boardSweeping ? "Arrêter" : "Balayage auto");
         boardModeUpdating = true; boardMode.setSelectedIndex(sim ? 0 : 1); boardModeUpdating = false;
     }
 
@@ -334,12 +363,28 @@ public final class MainApp extends JFrame {
         });
     }
 
-    void logLine(String s) { log.append(s + "\n"); log.setCaretPosition(log.getDocument().getLength()); }
+    void logLine(String s) {
+        log.append(s + "\n");
+        int extra = log.getDocument().getLength() - MAX_LOG_CHARS;   // NEW-17 : journal borné
+        if (extra > 0) log.replaceRange("", 0, extra);
+        log.setCaretPosition(log.getDocument().getLength());
+    }
 
     void exportCsv() {
+        // NEW-04 : on choisit ce qu'on exporte ; un ancien enregistrement ne bloque plus les autres exports
+        List<String> kinds = new ArrayList<>();
+        if (transientMode && trace.size() > 1) kinds.add("Charge / décharge (Vout(t), courants)");
+        if (!recording.isEmpty()) kinds.add("Enregistrement (" + recording.size() + " mesures)");
+        kinds.add("Courbe du modèle (201 points)");
+        String kind = kinds.get(0);
+        if (kinds.size() > 1) {
+            Object c = JOptionPane.showInputDialog(this, "Que voulez-vous exporter ?", "Exporter CSV", JOptionPane.QUESTION_MESSAGE, null, kinds.toArray(), kind);
+            if (c == null) return;
+            kind = c.toString();
+        }
+        boolean tr = kind.startsWith("Charge"), rec = kind.startsWith("Enregistrement");
         JFileChooser fc = new JFileChooser();
-        boolean tr = transientMode && trace.size() > 1 && recording.isEmpty();
-        fc.setSelectedFile(new File(tr ? "charge_decharge_cmos.csv" : recording.isEmpty() ? "courbe_modele_cmos.csv" : "mesures_cmos.csv"));
+        fc.setSelectedFile(new File(tr ? "charge_decharge_cmos.csv" : rec ? "mesures_cmos.csv" : "courbe_modele_cmos.csv"));
         if (fc.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) return;
         try (PrintWriter w = new PrintWriter(fc.getSelectedFile(), StandardCharsets.UTF_8)) {
             w.print('﻿');
@@ -348,7 +393,7 @@ public final class MainApp extends JFrame {
                 for (double[] p : trace) w.println(num(p[0], 5) + ";" + num(p[1], 5) + ";" + num(p[2] * 1e6, 3) + ";" + num(p[3] * 1e6, 3));
             } else {
                 w.println("horodatage;vin_V;vout_modele_V;id_uA;vout_mesure_V;regime_NMOS;regime_PMOS");
-                if (!recording.isEmpty()) recording.forEach(w::println);
+                if (rec) recording.forEach(w::println);
                 else for (int i = 0; i <= 200; i++) {
                     CmosModel.State s = model.solve(model.vdd * i / 200);
                     w.println(";" + num(s.vin, 4) + ";" + num(s.vout, 4) + ";" + num(s.id * 1e6, 3) + ";;" + s.regN.label + ";" + s.regP.label);
@@ -468,7 +513,7 @@ public final class MainApp extends JFrame {
         double nf = f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10;
         return nf * mag;
     }
-    static String tickLabel(double v) { return Math.abs(v - Math.round(v)) < 1e-9 ? String.valueOf(Math.round(v)) : new DecimalFormat("0.##").format(v); }
+    static String tickLabel(double v) { return Math.abs(v - Math.round(v)) < 1e-9 ? String.valueOf(Math.round(v)) : new DecimalFormat("0.##", FR).format(v); }
 
     // ---------- coupe animée ----------
     final class CutPanel extends JPanel {
@@ -478,7 +523,7 @@ public final class MainApp extends JFrame {
 
         /** Courant de référence pour la vitesse : pic statique, ou courant de saturation en mode charge / décharge. */
         double iRef() {
-            double i = transientMode ? model.iMaxSat() : model.solve(model.switchingPoint()).id;
+            double i = transientMode ? model.iMaxSat() : model.solve(vm()).id;
             return i <= 0 ? 1 : i;
         }
         void step() {

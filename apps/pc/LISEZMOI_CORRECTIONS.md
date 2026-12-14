@@ -49,3 +49,45 @@ Le tracé est mis en pause en mode « Charge / décharge » (qui trace Vout(t)) 
 La correction KAN-73 (aucun mouvement des porteurs quand Id = 0) a aussi été appliquée à l'application Android et au simulateur web.
 
 Vérifié avec une carte WB55 simulée : tracé en direct, envoi de `SET,LOW` et réception de `INFO,SIM,LOW`, courant 0 µA à Vin = 0 V.
+
+# Version 0.4 (14/12/2026) – corrections du rapport de tests v0.3 (KAN-84)
+
+Le rapport de tests v0.3 de Louis (`docs/tests/`) a été fait sur le build du 30/11. Chaque anomalie a d'abord été vérifiée sur la v0.3, puis corrigée.
+
+## Application PC
+
+| Anomalie | Problème | Correction |
+| --- | --- | --- |
+| ANO-01 | Balayage auto qui s'arrête après un pas | Déjà corrigé en v0.3 (les mouvements du curseur faits par le programme sont ignorés). Vérifié : le balayage tourne en continu et un déplacement du curseur par l'utilisateur l'arrête (PC-11, PC-12). Le balayage est désactivé en mode charge / décharge. |
+| ANO-02 | Jauge C_L jamais « stable » | Sous 0,1 µA de courant net (ou à moins de 1 mV du rail), la capacité est affichée « stable » |
+| ANO-03 | Coupe dessinée petite, grand vide dessous | La coupe prend 42 % de la hauteur (au lieu de 50 %) et le dessin est agrandi et centré dans les deux sens |
+| ANO-04 | Titres d'axes recouverts par les graduations | Titres « Vout (V) », « Id (µA) », « I (µA) » placés au-dessus de la zone de tracé |
+| ANO-05 | Mesures et boutons d'export cachés | Panneau « Mesures » placé juste sous la commande de Vin ; journal réduit à 4 lignes |
+| ANO-07 | Texte d'aide du ralenti coupé | Renvoyé à la ligne |
+| ANO-08 | Nombres bruts dans les CSV (17 chiffres, 7.88E-04) | Décimales fixes, virgule décimale, jamais de notation scientifique ; courants en µA (`id_uA`, `i_NMOS_uA`, `i_PMOS_uA`) |
+| ANO-09 | Horodatage sans date, décimales variables | Format unique `2026-12-14 09:41:07.215` |
+| ANO-10 | Accents illisibles dans le journal (commande Windows `mode`) | Sortie lue avec la page de code de la console (CP850) + message clair de l'application |
+| ANO-11 | Échec d'export signalé seulement dans le journal | Fenêtre d'erreur (« fermez le fichier dans Excel puis recommencez ») |
+| ANO-12 | Fenêtre trop haute pour un écran de 768 px | Taille minimale 1000 × 680 px ; à l'ouverture la fenêtre ne dépasse jamais la zone utile de l'écran (sinon elle s'ouvre agrandie) |
+| ANO-13 | Porteurs dessinés sur les étiquettes n+ / p+ | Étiquettes dessinées après les porteurs, sur un fond clair |
+| AM-01 | Vin affiché à 2 décimales (Vout = 1,83 V « à Vin = 1,65 V ») | Vin, Vout et VM affichés au millivolt |
+
+> **Format CSV modifié** : les colonnes de courant sont maintenant en µA (`id_uA`, `i_NMOS_uA`, `i_PMOS_uA`). À reprendre dans PC-22 à PC-24 et dans MOD-01.
+
+## Application Android (ANO-06, ANO-14, ANO-15)
+
+| Écart avec le PC (rapport v0.3) | Correction |
+| --- | --- |
+| Trous du PMOS qui bougent quand Id = 0 (AND-10) | Vitesse proportionnelle au courant de **chaque** transistor : immobiles quand il est nul |
+| Pas de pincement ni d'amincissement du canal (AND-11) | Même canal que sur PC : s'amincit vers le drain en linéaire, pincé avant le drain en saturation, étiquette « pincement » |
+| Pas de paramètres du modèle | Bouton « Paramètres » : Vth, kn, kp, C_L (mêmes plages que le PC, valeur hors plage refusée), « Par défaut » |
+| Pas de mode charge / décharge | Bouton « Charge / décharge » : Vout(t), courants PMOS et NMOS, tp à 50 %, jauge C_L sur la coupe (même calcul que le PC) |
+| Pas d'export CSV | Bouton « Exporter CSV » (choix de l'emplacement), même format que le PC |
+| Graduations non rondes, courbe anguleuse près de VM | Graduations rondes (0,5 V ; 25 µA…), courbe théorique sur 400 points |
+| ANO-14 : « POTENTIOMÈTR / E » | Deux boutons par ligne, texte en minuscules |
+| ANO-15 : point et virgule mélangés | Virgule décimale partout (Locale.FRANCE), tensions au millivolt |
+| État perdu si Android ferme l'appli en arrière-plan (remarque AND-08) | Vin, paramètres, théorie et mode conservés (`onSaveInstanceState`) |
+
+`CmosModel.java` est maintenant **le même fichier** dans `apps/pc` et `apps/android` : toute modification du modèle se fait dans les deux.
+
+L'application Android n'a pas pu être compilée avec Gradle ici (pas de SDK Android) : le code Java a été vérifié avec un compilateur Java et le modèle comparé au PC. **À recompiler dans Android Studio et à re-tester (AND-01 à AND-11).**
