@@ -1,5 +1,6 @@
 # Compile les applications à chaque modification de apps/ (KAN-84).
-# - Android : APK de debug à télécharger dans l'onglet Actions (artefact « CmosInverter-apk »), à installer sur le téléphone.
+# - Android : APK de debug. À chaque fusion sur main, il est publié dans la release « Application téléphone (dernière version) » :
+#   https://github.com/blanche699/cmos-inverter-isen4/releases/tag/apk-latest (téléchargeable depuis le téléphone, sans compte).
 # - PC : CmosInverterPC.jar + banc de non-régression du modèle physique (PC, Android, web).
 name: Applications
 
@@ -15,6 +16,8 @@ jobs:
   android:
     name: Application Android (APK)
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -32,6 +35,22 @@ jobs:
           name: CmosInverter-apk
           path: apps/android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+      - name: Renommer l'APK
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        run: cp apps/android/app/build/outputs/apk/debug/app-debug.apk CmosInverter.apk
+      - name: Publier l'APK (release apk-latest)
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-latest
+          name: Application téléphone (dernière version)
+          prerelease: true
+          make_latest: false
+          files: CmosInverter.apk
+          body: |
+            APK compilé automatiquement à partir de `apps/android` (commit ${{ github.sha }}).
+            Installation : ouvrir cette page sur le téléphone Android, télécharger **CmosInverter.apk**, l'ouvrir et autoriser « Installer des applications inconnues ».
+            Android 7.0 (API 24) ou plus. Mode simulation sans carte ; Bluetooth avec la NUCLEO-WB55RG (carte « CMOS-WB55 »).
 
   pc:
     name: Application PC + modèle physique
