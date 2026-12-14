@@ -123,3 +123,9 @@ Toute la campagne automatique a été relancée sur la v0.4 (écrans 1366 × 768
 Résultat final : **physique inchangée** (PC-01 10/10 sur PC, Android et web ; VM et tp identiques à 0,1 % près d'une intégration RK4 indépendante), **aucune vérification en échec**. Détails : `docs/tests/campagne-auto/`. Les bancs de test sont dans `tools/tests-applis/` (voir son README) : `./run_all.sh ../../apps sortie 1366x768`.
 
 Restent à faire sur le matériel réel : compilation Gradle et campagne Android dans Android Studio (AND-01 à AND-11, BLE avec la WB55), port COM sous Windows (ANO-10, déconnexion), affichage sur le vidéoprojecteur de la soutenance.
+
+## Ajouts du 14/12/2026 (après re-test)
+
+- **Simulateur web : mode « Charge / décharge »**, même calcul que le PC : Vout(t), courants PMOS et NMOS, tp à 50 % (0,224 ns par défaut, 0,559 ns en charge avec kp = 80), jauge C_L sur la coupe, paramètre C_L, export CSV `t_ns;vout_V;i_NMOS_uA;i_PMOS_uA`.
+- **PC : panneau « Paramètres du modèle » remonté** sous les mesures : visible sans défiler en 1366 × 768.
+- **Compilation automatique sur GitHub** (`.github/workflows/applications.yml`) : à chaque modification de `apps/`, GitHub compile l'APK Android, le JAR PC et rejoue le banc du modèle physique. L'APK se télécharge dans l'onglet *Actions* (artefact « CmosInverter-apk »).

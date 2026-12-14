@@ -110,8 +110,8 @@ public final class MainApp extends JFrame {
         right.add(modePanel());
         right.add(vinPanel());
         right.add(measuresPanel());
-        right.add(transistorsPanel());
-        right.add(paramsPanel());
+        right.add(paramsPanel());          // visibles sans défiler en 1366 × 768 (PC-14 à PC-17)
+        right.add(transistorsPanel());     // l'état des transistors est aussi affiché sur la coupe
         right.add(logPanel());
 
         JPanel root = new JPanel(new BorderLayout(10, 10));

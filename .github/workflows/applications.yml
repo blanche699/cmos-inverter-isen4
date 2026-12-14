@@ -1,0 +1,59 @@
+# Compile les applications à chaque modification de apps/ (KAN-84).
+# - Android : APK de debug à télécharger dans l'onglet Actions (artefact « CmosInverter-apk »), à installer sur le téléphone.
+# - PC : CmosInverterPC.jar + banc de non-régression du modèle physique (PC, Android, web).
+name: Applications
+
+on:
+  push:
+    branches: [main]
+    paths: ['apps/**', 'tools/tests-applis/**', '.github/workflows/applications.yml']
+  pull_request:
+    paths: ['apps/**', 'tools/tests-applis/**', '.github/workflows/applications.yml']
+  workflow_dispatch:
+
+jobs:
+  android:
+    name: Application Android (APK)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Compiler l'APK
+        working-directory: apps/android
+        run: gradle assembleDebug --no-daemon --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CmosInverter-apk
+          path: apps/android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+  pc:
+    name: Application PC + modèle physique
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Compiler l'application PC
+        run: sh apps/pc/build.sh
+      - name: Banc de non-régression du modèle (PC-01, VM, symétrie, parse)
+        working-directory: tools/tests-applis
+        run: bash run_model_tests.sh ../../apps ../../model-out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: CmosInverterPC-et-resultats
+          path: |
+            apps/pc/CmosInverterPC.jar
+            model-out/

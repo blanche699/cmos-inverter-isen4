@@ -12,6 +12,6 @@ javac -nowarn -encoding UTF-8 -d "$B/harness" "$H/ModelCheck.java"
 java -cp "$B/harness" harness.ModelCheck pc "$B/pc" "$OUT/model_pc.json" "$H/cases.txt"
 java -cp "$B/harness" harness.ModelCheck android "$B/android" "$OUT/model_android.json" "$H/cases.txt"
 node "$H/web_model.js" "$APPS/web/CMOS_Inverter_App.html" "$H/cases.txt" "$OUT/model_web.json"
-python3 "$H/compare.py" "$OUT" > /dev/null && echo "Physique : toutes les verifications attendues OK" || echo "Physique : ECHECS (voir $OUT/physique.md)"
+if python3 "$H/compare.py" "$OUT" > /dev/null; then echo "Physique : toutes les verifications attendues OK"; else echo "Physique : ECHECS (voir $OUT/physique.md)"; rm -rf "$B"; exit 1; fi
 echo "Rapport : $OUT/physique.md"
 rm -rf "$B"
