@@ -40,6 +40,8 @@ Avec STM32CubeProgrammer, flasher le **FUS** puis `stm32wb5x_BLE_Stack_full_fw.b
 
 Dans `app_ble.c`, remplacer le nom annoncé par `CMOS-WB55` (tableau `a_LocalName`, en gardant le premier octet `AD_TYPE_COMPLETE_LOCAL_NAME`).
 
+Dans `app_ble.c`, fonction `Adv_Cancel()` (zone `USER CODE Adv_Cancel_2`) : relancer l'annonce lente avec `Adv_Request(APP_BLE_LP_ADV)`. Sans cela, l'exemple ST arrête l'annonce au bout de 60 s et « CMOS-WB55 » n'apparaît plus sur le téléphone (corrigé le 15/12/2026, KAN-71).
+
 ## 5. `p2p_stm.c` – notifications de 20 octets
 
 Dans `P2PS_STM_Init()`, caractéristique NOTIFY : longueur `2` → `20` et `isVariable` → `1`.
