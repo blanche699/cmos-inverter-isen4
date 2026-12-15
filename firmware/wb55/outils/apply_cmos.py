@@ -25,6 +25,13 @@ patch(f'{PJ}/Core/Inc/stm32wbxx_hal_conf.h', '/*#define HAL_SPI_MODULE_ENABLED  
 b = f'{PJ}/STM32_WPAN/App/app_ble.c'
 patch(b, "{AD_TYPE_COMPLETE_LOCAL_NAME , 'P', '2', 'P', 'S', 'R', 'V', '1'}", "{AD_TYPE_COMPLETE_LOCAL_NAME , 'C', 'M', 'O', 'S', '-', 'W', 'B', '5', '5'}")
 patch(b, 'const char *name = "P2PSRV1";', 'const char *name = "CMOS-WB55";')
+# 3b. app_ble.c : annonce Bluetooth permanente (lente après 60 s) au lieu de s'arrêter
+patch(b, '  /* USER CODE BEGIN Adv_Cancel_2 */', '''  /* USER CODE BEGIN Adv_Cancel_2 */
+  /* CMOS : la maquette doit rester visible pour le téléphone (annonce lente après 60 s). */
+  if (BleApplicationContext.Device_Connection_Status == APP_BLE_IDLE)
+  {
+    Adv_Request(APP_BLE_LP_ADV);
+  }''')
 
 # 4. app_entry.c : l'UART du ST-LINK est gérée par cmos_hw_wb55.c
 patch(f'{PJ}/Core/Src/app_entry.c', '  RxUART_Init();\n', '  /* RxUART_Init(); -> remplacé par CMOS_HW_Init() */\n')

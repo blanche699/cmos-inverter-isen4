@@ -1337,6 +1337,12 @@ static void Adv_Cancel(void)
   }
 
   /* USER CODE BEGIN Adv_Cancel_2 */
+  /* CMOS : la maquette doit rester visible pour le téléphone. Après les 60 s d'annonce rapide,
+     on repasse en annonce lente au lieu d'arrêter (sinon « CMOS-WB55 » disparaît au bout d'une minute). */
+  if (BleApplicationContext.Device_Connection_Status == APP_BLE_IDLE)
+  {
+    Adv_Request(APP_BLE_LP_ADV);
+  }
 
   /* USER CODE END Adv_Cancel_2 */
 
