@@ -40,7 +40,7 @@ Les trois affichages sont donc toujours synchronisés. Le détail des messages e
 | [`apps/pc/`](apps/pc) | Application PC en Java Swing. `CmosInverterPC.jar` est prêt à lancer. | Donald |
 | [`apps/android/`](apps/android) | Application Android en Java, avec Bluetooth (projet Android Studio) | Donald |
 | [`apps/web/`](apps/web) | Simulateur dans le navigateur (HTML, Web Serial) | Donald |
-| [`firmware/`](firmware) | Programmes C : WB55 (Bluetooth, mesures, LED), H750 (écran), modèle commun, tests | Adel |
+| [`firmware/`](firmware) | Programmes C : WB55 (Bluetooth, mesures, LED, écran ILI9341), modèle commun, tests | Adel |
 | [`hardware/`](hardware) | Registre des composants (choix et alternatives) | Adel |
 | [`3d/`](3d) | Fichier Blender, script Python, pièces STL | Yahn |
 | [`docs/gestion-projet/`](docs/gestion-projet) | Documents ISEN : charte, exigences, WBS, RACI, cahier des charges, achats (FR et EN) | Donald |
@@ -67,7 +67,7 @@ Les trois affichages sont donc toujours synchronisés. Le détail des messages e
 | Firmware WB55 | Flashé et vérifié le 25/11 (port COM : mesures et commandes OK) |
 | Application PC | Testée (simulation et carte) |
 | Application Android | À compiler dans Android Studio et à tester en Bluetooth |
-| Écran ILI9341 (SPI) | Fourni par M. Marietti le 14/12 ; pilote à écrire (KAN-44). L'ancien code de l'écran H750 reste dans `firmware/h750/` |
+| Écran ILI9341 (SPI) | Fourni par M. Marietti le 14/12 ; pilote écrit et compilé le 15/12 (`firmware/ecran/`), à tester sur le vrai écran (KAN-44) |
 | Matériel | Commande n°1 passée le 11/12 par M. Marietti ; liste du matériel v0.9 dans `docs/gestion-projet/achats/` |
 
 Le dépôt est public : le client et l'équipe pédagogique peuvent suivre l'avancement ici à tout moment. Avant de contribuer, lire **[CONTRIBUTING.md](CONTRIBUTING.md)** : il explique comment travailler à trois sans se marcher dessus.

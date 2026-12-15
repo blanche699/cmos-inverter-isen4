@@ -6,9 +6,9 @@ Une seule syntaxe de messages, utilisée sur les deux liaisons :
 | --- | --- | --- |
 | **Bluetooth Low Energy** | NUCLEO-WB55RG (service GATT ci-dessous) | Application Android (Java) |
 | **Port série USB** (câble, ou pont BLE → USB) | Port virtuel du ST-LINK, 115 200 bauds, 8N1 | Application PC (Java) et page HTML |
-| **UART** (fil D1 → D0) | LPUART1 de la WB55, 115 200 bauds, 8N1 | Écran 4,3" de la STM32H750B-DK |
+| **SPI** (dans la carte) | SPI1 de la WB55 | Écran TFT ILI9341 branché sur la carte (`firmware/ecran/`) : il reçoit les mêmes lignes |
 
-La carte envoie **la même ligne en même temps** sur les trois liaisons, et accepte les commandes du PC comme du téléphone : tous les écrans restent synchronisés.
+La carte envoie **la même ligne en même temps** au téléphone, au PC et à son écran, et accepte les commandes du PC comme du téléphone : tous les écrans restent synchronisés.
 
 ## 1. Messages envoyés par la carte (mesures)
 

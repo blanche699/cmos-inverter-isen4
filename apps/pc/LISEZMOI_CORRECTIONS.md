@@ -43,7 +43,7 @@ Les corrections d'Adel (30/11) partaient de la première version (v0.1). Elles o
 | --- | --- |
 | Tracé en direct | La courbe jaune Vout = f(Vin) se dessine point par point ; la courbe théorique s'affiche avec la case « Afficher la courbe théorique » ; bouton « Effacer le tracé » |
 | Commandes carte | Le curseur envoie `SET,V,<mV>`, « Balayage auto » envoie `SET,SWEEP`, choix « Vout calculé / mesuré » (`MODE,SIM` / `MODE,MES`) |
-| Synchronisation | Lecture des lignes `INFO,<SIM|MES>,<source>` : PC, téléphone et écran 4,3" affichent la même chose |
+| Synchronisation | Lecture des lignes `INFO,<SIM|MES>,<source>` : PC, téléphone et écran ILI9341 de la carte affichent la même chose |
 
 Le tracé est mis en pause en mode « Charge / décharge » (qui trace Vout(t)) et il est effacé quand on change les paramètres du modèle en simulation.
 La correction KAN-73 (aucun mouvement des porteurs quand Id = 0) a aussi été appliquée à l'application Android et au simulateur web.

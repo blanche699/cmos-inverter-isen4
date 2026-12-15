@@ -37,7 +37,7 @@ static void broadcast(const char *msg)
 {
     uint16_t n = (uint16_t)strlen(msg);
     CMOS_HW_SendBle(msg, n);      /* téléphone */
-    CMOS_HW_SendSerial(msg, n);   /* PC + écran H750 */
+    CMOS_HW_SendSerial(msg, n);   /* PC + écran ILI9341 */
 }
 
 static void send_info(void)

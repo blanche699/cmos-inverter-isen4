@@ -29,13 +29,12 @@ Avec STM32CubeProgrammer, flasher le **FUS** puis `stm32wb5x_BLE_Stack_full_fw.b
 
 - **ADC1** : IN1 (PC0 / A0) et IN2 (PC1 / A1), résolution 12 bits, mode simple conversion.
 - **USART1** : asynchrone 115200 8N1, interruption activée (NVIC). C'est le port COM du ST-LINK.
-- **LPUART1** : asynchrone 115200 8N1 (PA2 = D1, PA3 = D0) vers l'ancien écran H750 (plus utilisé depuis le 14/12/2026).
-- **SPI1** (à ajouter, KAN-44) : écran TFT ILI9341, SCK PA5 = D13, MOSI PA7 = D11, MISO PA6 = D12, CS PA4 = D10 ; DC et RESET sur 2 GPIO libres. Choisir la broche du ruban LED (KAN-34) sans conflit avec ces broches.
+- **SPI1** : rien à faire dans CubeMX, `ecran/ili9341.c` le configure lui-même (SCK PA5 = D13, MOSI PA7 = D11, CS PA4 = D10, RESET PC12 = D8, DC PA9 = D9). Il faut seulement activer `HAL_SPI_MODULE_ENABLED` dans `stm32wbxx_hal_conf.h` et compiler `stm32wbxx_hal_spi.c`. LPUART1 (D0/D1) n'est plus utilisé. Le ruban LED (KAN-34) peut aller sur D6 = PA8.
 - Dans `app_conf.h` : `CFG_DEBUG_TRACE 0` et `CFG_DEBUG_BLE_TRACE 0`, pour que le port COM ne transporte que nos lignes.
 
 ## 3. Copier les fichiers
 
-`cmos_model.c/.h`, `cmos_app.c/.h`, `cmos_hw_wb55.c` dans `Core/Src` et `Core/Inc` (ou `STM32_WPAN/App`).
+`cmos_model.c/.h`, `cmos_app.c/.h`, `cmos_hw_wb55.c` et tous les fichiers de `../ecran/` dans `Core/Src` et `Core/Inc` (ou `STM32_WPAN/App`). Le projet `projet_BLE_p2pServer_CMOS/` les contient déjà dans `extra/`.
 
 ## 4. Nom Bluetooth
 
@@ -105,7 +104,7 @@ CMOS_HW_StartUartRx();
 | Appli PC (mode Carte, port COM du ST-LINK) | La courbe se trace toute seule ; journal : `INFO,SIM,SWEEP` |
 | Appli téléphone, *Connecter la maquette* | Même courbe, mêmes valeurs que le PC |
 | Bouton *Niveau HAUT* sur le téléphone | Le PC passe aussi à Vin = 3,3 V |
-| Écran ILI9341 en SPI (après KAN-44) | Même courbe et mêmes valeurs que le PC et le téléphone |
+| Écran ILI9341 branché (D8 à D13, voir `../ecran/README.md`) | Même courbe et mêmes valeurs que le PC et le téléphone |
 
 ## 9. Commandes
 

@@ -53,3 +53,5 @@ PROJ/STM32_WPAN/App/p2p_server_app.c
 PROJ/STM32_WPAN/Target/hw_ipcc.c
 /home/claude/cubewb/Drivers/STM32WBxx_HAL_Driver/Src/stm32wbxx_hal_adc.c
 /home/claude/cubewb/Drivers/STM32WBxx_HAL_Driver/Src/stm32wbxx_hal_adc_ex.c
+/home/claude/cubewb/Drivers/STM32WBxx_HAL_Driver/Src/stm32wbxx_hal_spi.c
+/home/claude/cubewb/Drivers/STM32WBxx_HAL_Driver/Src/stm32wbxx_hal_spi_ex.c

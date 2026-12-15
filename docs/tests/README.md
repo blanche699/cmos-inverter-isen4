@@ -22,5 +22,5 @@ Critères de validation : campagne PC validée quand PC-11, PC-12, PC-21, PC-26 
 
 ## Questions ouvertes pour l'équipe
 
-- Carte définitive : les documents citent la STM32H750B-DK, les applications visent la NUCLEO-WB55RG (décide FW-02, les tests COM et INT-04).
+- ~~Carte définitive~~ : réglé le 14/12/2026, une seule carte, la NUCLEO-WB55RG, avec l'écran ILI9341 en SPI (la STM32H750B-DK n'est plus utilisée).
 - Le convertisseur de niveau 3,3 V → 5 V est-il dans la nomenclature ? HW-03 ne peut pas passer sans lui.

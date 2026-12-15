@@ -18,6 +18,8 @@ patch(c, '#define CFG_GAP_DEVICE_NAME_LENGTH      (8)', '#define CFG_GAP_DEVICE_
 
 # 2. hal_conf : ADC
 patch(f'{PJ}/Core/Inc/stm32wbxx_hal_conf.h', '/*#define HAL_ADC_MODULE_ENABLED   */', '#define HAL_ADC_MODULE_ENABLED')
+# 2b. hal_conf : SPI (écran ILI9341)
+patch(f'{PJ}/Core/Inc/stm32wbxx_hal_conf.h', '/*#define HAL_SPI_MODULE_ENABLED   */', '#define HAL_SPI_MODULE_ENABLED')
 
 # 3. app_ble.c : nom Bluetooth CMOS-WB55
 b = f'{PJ}/STM32_WPAN/App/app_ble.c'
@@ -79,4 +81,6 @@ open(p, 'w', encoding='latin-1').write(s)
 for f in ['common/cmos_model.c', 'common/cmos_model.h', 'wb55/cmos_app.c', 'wb55/cmos_app.h']:
     shutil.copy(f'{FW}/{f}', f'{PJ}/extra/')
 shutil.copy(f'{FW}/wb55/cmos_hw_wb55.c', f'{PJ}/extra/')
+for f in ['ili9341.c', 'ili9341.h', 'gfx.c', 'gfx.h', 'font7x12.h', 'cmos_display.c', 'cmos_display.h']:   # écran ILI9341
+    shutil.copy(f'{FW}/ecran/{f}', f'{PJ}/extra/')
 print('OK : projet modifié')

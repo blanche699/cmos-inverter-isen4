@@ -2,22 +2,26 @@
  * cmos_hw_wb55.c – Partie matérielle de la maquette sur NUCLEO-WB55RG (projet BLE_p2pServer modifié).
  *   ADC1 IN1 = PC0 = A0 : potentiomètre (Vin)      ADC1 IN2 = PC1 = A1 : sortie de l'inverseur (Vout, mode MES)
  *   USART1  (PB6/PB7)   : port COM du ST-LINK -> application PC, 115200 8N1
- *   LPUART1 (PA2/PA3)   : D1/D0 -> écran STM32H750B-DK, 115200 8N1
+ *   SPI1 (PA5 SCK, PA7 MOSI, PA4 CS) + 2 broches DC/RESET : écran TFT ILI9341 320 x 240 (voir ecran/ili9341.h)
  *   LED bleue = entrée (Vin) haute, LED rouge = sortie (Vout) haute, LED verte = téléphone connecté (code ST)
  */
 #include "main.h"
+#include <string.h>
 #include "app_common.h"
 #include "hw_if.h"
 #include "cmos_app.h"
 #include "stm32wbxx_nucleo.h"
+#include "ili9341.h"
+#include "cmos_display.h"
 
-extern UART_HandleTypeDef huart1, hlpuart1;
+extern UART_HandleTypeDef huart1;
 extern uint8_t CMOS_BLE_IsSubscribed(void);
 extern void    CMOS_BLE_Notify(const uint8_t *data, uint16_t len);
 
 static ADC_HandleTypeDef hadc1;
 static int adc_ok = 0;
 static uint8_t rx_byte;
+static int lcd_ok = 0;
 
 static void adc_init(void)
 {
@@ -81,8 +85,13 @@ void CMOS_HW_SendBle(const char *s, uint16_t n)
 void CMOS_HW_SendSerial(const char *s, uint16_t n)
 {
     static uint8_t nl = '\n';
-    HAL_UART_Transmit(&huart1, (uint8_t *)s, n, 10);   HAL_UART_Transmit(&huart1, &nl, 1, 2);
-    HAL_UART_Transmit(&hlpuart1, (uint8_t *)s, n, 10); HAL_UART_Transmit(&hlpuart1, &nl, 1, 2);
+    HAL_UART_Transmit(&huart1, (uint8_t *)s, n, 10);   HAL_UART_Transmit(&huart1, &nl, 1, 2);   /* PC */
+    if (lcd_ok) {                                                                              /* écran ILI9341 */
+        char line[64];
+        if (n >= sizeof line) n = sizeof line - 1;
+        memcpy(line, s, n); line[n] = 0;
+        CMOS_Display_OnLine(line);
+    }
 }
 
 void CMOS_HW_Leds(int vin_high, int vout_high)
@@ -101,7 +110,7 @@ static void rx_cb(void)
 void CMOS_HW_Init(void)
 {
     MX_USART1_UART_Init();
-    MX_LPUART1_UART_Init();
     adc_init();
+    if (ILI9341_Init() == 0) { CMOS_Display_Init(); lcd_ok = 1; }
     HW_UART_Receive_IT(hw_uart1, &rx_byte, 1, rx_cb);
 }
