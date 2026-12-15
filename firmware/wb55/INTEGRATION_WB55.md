@@ -29,7 +29,8 @@ Avec STM32CubeProgrammer, flasher le **FUS** puis `stm32wb5x_BLE_Stack_full_fw.b
 
 - **ADC1** : IN1 (PC0 / A0) et IN2 (PC1 / A1), résolution 12 bits, mode simple conversion.
 - **USART1** : asynchrone 115200 8N1, interruption activée (NVIC). C'est le port COM du ST-LINK.
-- **LPUART1** : asynchrone 115200 8N1 (PA2 = D1, PA3 = D0) vers l'écran H750.
+- **LPUART1** : asynchrone 115200 8N1 (PA2 = D1, PA3 = D0) vers l'ancien écran H750 (plus utilisé depuis le 14/12/2026).
+- **SPI1** (à ajouter, KAN-44) : écran TFT ILI9341, SCK PA5 = D13, MOSI PA7 = D11, MISO PA6 = D12, CS PA4 = D10 ; DC et RESET sur 2 GPIO libres. Choisir la broche du ruban LED (KAN-34) sans conflit avec ces broches.
 - Dans `app_conf.h` : `CFG_DEBUG_TRACE 0` et `CFG_DEBUG_BLE_TRACE 0`, pour que le port COM ne transporte que nos lignes.
 
 ## 3. Copier les fichiers
@@ -104,7 +105,7 @@ CMOS_HW_StartUartRx();
 | Appli PC (mode Carte, port COM du ST-LINK) | La courbe se trace toute seule ; journal : `INFO,SIM,SWEEP` |
 | Appli téléphone, *Connecter la maquette* | Même courbe, mêmes valeurs que le PC |
 | Bouton *Niveau HAUT* sur le téléphone | Le PC passe aussi à Vin = 3,3 V |
-| Écran H750 branché sur D0/D1 | Même chose sur l'écran 4,3" |
+| Écran ILI9341 en SPI (après KAN-44) | Même courbe et mêmes valeurs que le PC et le téléphone |
 
 ## 9. Commandes
 

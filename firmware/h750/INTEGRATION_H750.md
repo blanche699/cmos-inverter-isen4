@@ -1,5 +1,7 @@
 # Écran 4,3" de la STM32H750B-DK – même affichage que les applications
 
+> ⚠️ **Plus utilisé depuis le 14/12/2026.** L'écran de la maquette est un **TFT ILI9341** en SPI fourni par M. Marietti, branché directement sur la WB55 (Jira KAN-44). Ce guide est gardé pour mémoire ; `cmos_display.c` peut servir de base au nouveau pilote.
+
 La H750 ne fait qu'**afficher** : elle reçoit les lignes `CMOS,…` et `INFO,…` de la NUCLEO-WB55RG par un fil série. Elle montre donc exactement les mêmes valeurs que le PC et le téléphone, au même moment.
 
 ![Aperçu](apercu_ecran_h750.png)
