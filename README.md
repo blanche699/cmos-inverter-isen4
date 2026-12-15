@@ -64,10 +64,10 @@ Les trois affichages sont donc toujours synchronisés. Le détail des messages e
 | --- | --- |
 | Gestion de projet (charte, exigences, WBS, RACI, Gantt) | v0.1 dans `docs/`, suivi dans Jira |
 | Maquette 3D | v1 imprimée début décembre (`3d/`), v2 plus grande à venir |
-| Firmware WB55 | Flashé et vérifié le 25/11 (port COM : mesures et commandes OK) |
-| Application PC | Testée (simulation et carte) |
-| Application Android | À compiler dans Android Studio et à tester en Bluetooth |
-| Écran ILI9341 (SPI) | Fourni par M. Marietti le 14/12 ; pilote écrit et compilé le 15/12 (`firmware/ecran/`), à tester sur le vrai écran (KAN-44) |
+| Firmware WB55 | Nouvelle version flashée et vérifiée le 15/12 (port COM et application PC OK). Bluetooth : la carte reste désormais visible après 60 s (KAN-71), à valider avec le téléphone |
+| Application PC | Testée avec la carte le 15/12 (courbe Vout = f(Vin) correcte) |
+| Application Android | APK compilé automatiquement (release « apk-latest ») ; à tester en Bluetooth avec la carte |
+| Écran ILI9341 (SPI) | Fourni par M. Marietti le 14/12 ; pilote écrit, compilé et flashé le 15/12 (`firmware/ecran/`) ; à tester quand l'écran sera branché (KAN-44) |
 | Matériel | Commande n°1 passée le 11/12 par M. Marietti ; liste du matériel v0.9 dans `docs/gestion-projet/achats/` |
 
 Le dépôt est public : le client et l'équipe pédagogique peuvent suivre l'avancement ici à tout moment. Avant de contribuer, lire **[CONTRIBUTING.md](CONTRIBUTING.md)** : il explique comment travailler à trois sans se marcher dessus.
