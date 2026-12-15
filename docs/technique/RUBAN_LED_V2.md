@@ -1,8 +1,8 @@
 # Ruban LED et maquette v2 (KAN-81, KAN-34)
 
-*Version 0.1, 15/12/2026, Yahn. Proposition retenue par Yahn ; à valider par Donald à la fusion de la pull request, puis présentée à M. Marietti.*
+*Version 0.2, 15/12/2026, Yahn. Retenue par Yahn ; validation par Donald à la fusion de la pull request #19, puis présentation à M. Marietti. v0.2 : maquette v2 modélisée.*
 
-Dessins complets (vue éclatée, vue de dessus numérotée, coupe) : `21_EmbeddedSystems_CMOS_DossierArchitecture_v0.1.html`, dans ce dossier.
+Dessins complets du modèle v2 (vue éclatée, vue de dessus numérotée, coupe) : `21_EmbeddedSystems_CMOS_DossierArchitecture_v0.1.html`, dans ce dossier.
 
 ## 1. Pourquoi la v1 ne suffit pas
 
@@ -17,6 +17,8 @@ Le ruban WS2812 commandé a 120 LED sur 2 m, soit **une LED tous les 16,7 mm**. 
 | --- | --- |
 | Échelle | v1 × 3 en longueur et en largeur (343,2 × 237,6 mm), × 2 en hauteur |
 | Couche 3 (zones actives + poly) | imprimée en **PETG translucide** (déjà dans la liste d'achats) |
+| Plaque | coupée en deux moitiés de 237,6 × 171,5 mm (NMOS / PMOS) pour tenir sur un plateau de 256 mm |
+| Logements | 11 × 84,3 mm, 4 mm de profondeur, dans le haut des puits ; un trou de 7 mm pour les fils à l'entrée de chaque segment, à travers le puits et la plaque ; rainures de 9 × 5 mm sous la plaque jusqu'au bord |
 | Ruban | 10 segments de 5 LED, logés dans le haut des puits, LED vers le haut, un segment sous chaque S1, G1, D, G2, S2 de chaque transistor |
 | LED utilisées | 50 sur 120 (70 en rechange) |
 | Câblage | un seul fil de données depuis PA8 (D6), via SN74AHCT125N et 330 Ω, en serpentin |
@@ -53,8 +55,15 @@ Un segment sur deux est monté dans l'autre sens (serpentin) : les LED 0 à 4 vo
 
 Les 4 LED RGB 5 mm commandées demandent 3 sorties chacune (12 broches). Option plus simple : découper 4 LED de plus dans le ruban (LED 50 à 53, sur le même fil de données) et garder les LED 5 mm en secours. Décision à prendre avec Adel (KAN-34, KAN-26).
 
-## 7. À faire
+## 7. Modèle v2 (fait le 15/12/2026)
 
-- Yahn (KAN-81) : modéliser la v2 dans Blender (échelle, logements de 14 × 6 mm dans le haut des puits, passage des fils dans la plaque, collection « 8 – LED »), en gardant les tenons et mortaises de la v1.
+- Script : `3d/blender/cmos_v2_ruban.py`, à partir du script de la v1 (SCALE = 12 au lieu de 4, épaisseurs doublées, options `LED_STRIP` et `SPLIT_PLATE`).
+- Fichier Blender : `3d/blender/demo_cmos_v2.blend` (collection « 8 – LED » remplie avec le ruban).
+- STL : `3d/stl/v2/`, une couche par fichier ; 64 pièces, 112 tenons et mortaises, toutes les pièces fermées. Les tenons sont décalés pour ne jamais tomber dans un logement.
+- Hauteur totale : 132 mm. Pièce la plus longue : métal 2 OUT, 252 mm.
+
+## 8. À faire
+
+- Yahn (KAN-81) : vérifier la v2 dans Blender, puis imprimer une pièce test (un puits + une zone active) pour valider l'emboîtement et la lumière à travers le PETG.
 - Adel (KAN-34) : driver du ruban avec l'ordre des LED ci-dessus et la limite de luminosité.
 - KAN-26 : ajouter le ruban, le SN74AHCT125N et les LED d'état au schéma électrique.
