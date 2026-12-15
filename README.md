@@ -21,7 +21,7 @@ Maquette 3D pédagogique d'un **inverseur CMOS** (un transistor PMOS et un NMOS)
 flowchart LR
     T["Téléphone<br/>appli Android (Java)"] <-- "Bluetooth LE" --> W["NUCLEO-WB55RG<br/>dans la maquette"]
     P["PC<br/>appli Java"] <-- "USB (port COM)" --> W
-    W -- "UART" --> H["STM32H750B-DK<br/>écran 4,3 pouces"]
+    W -- "SPI" --> H["Écran TFT ILI9341<br/>fourni par M. Marietti"]
     W --> L["LED de la maquette"]
 ```
 
@@ -58,7 +58,7 @@ Les trois affichages sont donc toujours synchronisés. Le détail des messages e
 
 **Carte WB55 :** double-cliquer sur `firmware/wb55/binaire/FLASHER_WB55.bat`. Le script programme la carte avec le programmeur inclus dans STM32CubeIDE.
 
-## État au 08/12/2026
+## État au 15/12/2026
 
 | Élément | État |
 | --- | --- |
@@ -67,6 +67,7 @@ Les trois affichages sont donc toujours synchronisés. Le détail des messages e
 | Firmware WB55 | Flashé et vérifié le 25/11 (port COM : mesures et commandes OK) |
 | Application PC | Testée (simulation et carte) |
 | Application Android | À compiler dans Android Studio et à tester en Bluetooth |
-| Écran H750 | Code prêt, à intégrer |
+| Écran ILI9341 (SPI) | Fourni par M. Marietti le 14/12 ; pilote à écrire (KAN-44). L'ancien code de l'écran H750 reste dans `firmware/h750/` |
+| Matériel | Commande n°1 passée le 11/12 par M. Marietti ; liste du matériel v0.9 dans `docs/gestion-projet/achats/` |
 
 Le dépôt est public : le client et l'équipe pédagogique peuvent suivre l'avancement ici à tout moment. Avant de contribuer, lire **[CONTRIBUTING.md](CONTRIBUTING.md)** : il explique comment travailler à trois sans se marcher dessus.
