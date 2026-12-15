@@ -52,8 +52,8 @@ function slides(lang) {
   { kind: "charter", section: t("1. Project charter", "1. Charte de projet"),
     title: t("Project charter: scope, constraints, success", "Charte de projet : périmètre, contraintes, réussite"),
     cards: [
-      [t("Product", "Produit"), t("3D scale model + addressable LEDs + NUCLEO-WB55 board; PC and Android apps; 4.3\" screen (H750) in S8",
-                                 "Maquette 3D + LED adressables + carte NUCLEO-WB55 ; applis PC et Android ; écran 4,3\" (H750) en S8")],
+      [t("Product", "Produit"), t("3D scale model + addressable LEDs + NUCLEO-WB55 board; PC and Android apps; ILI9341 TFT screen (SPI) in S8",
+                                 "Maquette 3D + LED adressables + carte NUCLEO-WB55 ; applis PC et Android ; écran TFT ILI9341 (SPI) en S8")],
       [t("4 customer effects", "4 effets du client"), t("Vin control · channel formation · moving carriers · transistor status",
                                                          "Commande de Vin · formation du canal · porteurs en mouvement · état des transistors")],
       [t("Constraints", "Contraintes"), t("200 € budget · ≤ 5 V, safe · ISEN fablab · fixed ISEN calendar · English deliverables",

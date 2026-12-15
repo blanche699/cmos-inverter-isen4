@@ -4,8 +4,8 @@
  * Toutes les 100 ms (CMOS_Tick) la carte :
  *   1. choisit Vin (balayage automatique, potentiomètre, niveau HAUT/BAS ou valeur fixe) ;
  *   2. calcule Vout avec le modèle (mode SIM, sans transistor) ou le mesure sur l'ADC (mode MES) ;
- *   3. envoie "CMOS,<vin_mV>,<vout_mV>" au téléphone (BLE), au PC (USB) et à l'écran H750 (UART) ;
- *   4. allume les LED.
+ *   3. envoie "CMOS,<vin_mV>,<vout_mV>" au téléphone (BLE), au PC (USB) et à l'écran ILI9341 (SPI) ;
+ *   4. allume les LED (bleue = Vin haut, rouge = Vout haut).
  * Les commandes peuvent venir du téléphone OU du PC : la carte garde l'état et tout le monde
  * reçoit la même mesure -> PC, téléphone et écran sont synchronisés.
  *
@@ -43,7 +43,7 @@ cmos_src_t  CMOS_GetSource(void);
 uint32_t CMOS_HW_ReadVin_mV(void);                  /* potentiomètre (A0) */
 uint32_t CMOS_HW_ReadVout_mV(void);                 /* sortie de l'inverseur réel (A1), mode MES */
 void     CMOS_HW_SendBle(const char *s, uint16_t n);     /* notification Bluetooth (si un téléphone est abonné) */
-void     CMOS_HW_SendSerial(const char *s, uint16_t n);  /* PC (ST-LINK USB) + écran H750, avec \n */
+void     CMOS_HW_SendSerial(const char *s, uint16_t n);  /* PC (ST-LINK USB, avec \n) + écran ILI9341 */
 void     CMOS_HW_Leds(int vin_high, int vout_high);
 
 #endif

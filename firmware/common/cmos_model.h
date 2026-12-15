@@ -1,7 +1,7 @@
 /**
  * cmos_model.h – Modèle physique de l'inverseur CMOS (identique aux applications PC et Android).
  * Modèle quadratique + modulation de longueur de canal (lambda). Voir PROTOCOLE.md.
- * Fichier commun : à copier dans le projet WB55 ET dans le projet H750.
+ * Fichier commun : utilisé par le programme de la WB55 et par les tests sur PC.
  */
 #ifndef CMOS_MODEL_H
 #define CMOS_MODEL_H

@@ -14,12 +14,13 @@ static void cmd(const char*c){CMOS_OnCommand((const uint8_t*)c,strlen(c));}
 int main(void){
   cmos_state_t s; cmos_solve(&CMOS_DEFAULT_PARAMS,1.65,&s);
   printf("modele: Vout(1.65)=%.3f Id=%.1fuA VM=%.3f reg=%s/%s\n",s.vout,s.id*1e6,cmos_switching_point(&CMOS_DEFAULT_PARAMS),cmos_region_label(s.reg_n),cmos_region_label(s.reg_p));
-  CMOS_Display_Init(); CMOS_Display_Tick(0);
+  CMOS_Display_Init();
   CMOS_Init(); printf("init -> %s\n", last_serial); assert(!strcmp(last_serial,"INFO,SIM,SWEEP"));
-  for(int i=0;i<35;i++){CMOS_Display_Tick(i*100); CMOS_Tick();}
+  for(int i=0;i<35;i++){CMOS_Tick();}
   printf("apres 35 ticks: serial=%s ble=%s leds=%d,%d\n",last_serial,last_ble,leds[0],leds[1]);
   assert(!strcmp(last_serial,last_ble));
-  for(int i=35;i<120;i++){CMOS_Display_Tick(i*100); CMOS_Tick();}
+  for(int i=35;i<120;i++){CMOS_Tick();}
+  dump("screen_balayage.ppm");   /* courbe jaune complète après un balayage */
   /* commande depuis le PC par l'UART, octet par octet */
   const char*pc="set,high\r\n"; for(const char*p=pc;*p;p++) CMOS_OnUartByte(*p);
   CMOS_Tick(); printf("PC set,high -> %s ; mesure suivante: ", last_serial); CMOS_Tick(); printf("%s\n", last_serial); assert(!strcmp(last_serial,"CMOS,3300,0"));
@@ -29,6 +30,7 @@ int main(void){
   cmd("BLA"); CMOS_Tick(); printf("commande inconnue -> ble=%s\n", last_ble);
   cmd("MODE,SIM"); CMOS_Tick(); cmd("SET,SWEEP"); for(int i=0;i<3;i++)CMOS_Tick();
   printf("BLE envoyes=%d serie=%d\n", ble_count, serial_count);
-  CMOS_Display_OnTouch(320,240); CMOS_Display_OnTouch(320,240); CMOS_Display_OnTouch(410,240); /* theorie off/on puis Effacer */
-  for(int i=0;i<62;i++) CMOS_Tick(); cmd("SET,V,1450"); CMOS_Tick(); CMOS_Tick(); dump("screen.ppm");
+  CMOS_Display_ToggleTheory(); CMOS_Display_ToggleTheory(); CMOS_Display_Clear(); /* theorie off/on puis Effacer (bouton) */
+  for(int i=0;i<62;i++) CMOS_Tick();
+  cmd("SET,V,1450"); CMOS_Tick(); CMOS_Tick(); dump("screen.ppm");
   printf("OK\n"); return 0; }
