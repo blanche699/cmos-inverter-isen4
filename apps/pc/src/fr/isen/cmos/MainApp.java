@@ -438,7 +438,7 @@ public final class MainApp extends JFrame {
         JPanel r3 = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 2));
         r3.add(new JLabel("Carte :")); r3.add(boardMode); r3.setAlignmentX(0); p.add(r3);
         theoryBox.setAlignmentX(0); p.add(theoryBox);
-        p.add(note("Avec la carte : le curseur envoie SET,V, le balayage SET,SWEEP, « Potentiomètre » SET,POT. La carte renvoie la mesure à tous les écrans (PC, téléphone, écran 4,3\")."));
+        p.add(note("Avec la carte : le curseur envoie SET,V, le balayage SET,SWEEP, « Potentiomètre » SET,POT. La carte renvoie la mesure à tous les écrans (PC, téléphone, écran ILI9341 de la carte)."));
         transientBox.setAlignmentX(0); p.add(transientBox);
         p.add(slowLbl);
         return p;
