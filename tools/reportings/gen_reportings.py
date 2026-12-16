@@ -13,7 +13,7 @@ import copy, glob, os, shutil, subprocess, sys, tempfile
 from datetime import date, timedelta
 
 sys.path.insert(0, os.path.dirname(__file__))
-from data_reportings import WEEKS, GENERATED_ON
+from data_reportings import WEEKS, GENERATED_ON, TEMPLATE
 
 from reportlab.lib.pagesizes import A4
 from reportlab.lib import colors
@@ -184,8 +184,12 @@ def set_items(shape, items):
     def is_bold(p):
         r = p.find(".//{http://schemas.openxmlformats.org/drawingml/2006/main}rPr")
         return r is not None and r.get("b") == "1"
-    head = next((p for p in ps if is_bold(p)), ps[0]); item = next((p for p in ps if not is_bold(p)), ps[0])
-    head, item = copy.deepcopy(head), copy.deepcopy(item)
+    item = copy.deepcopy(next((p for p in ps if not is_bold(p)), ps[0]))
+    head = copy.deepcopy(item)
+    for r in head.iter("{http://schemas.openxmlformats.org/drawingml/2006/main}rPr"): r.set("b", "1")
+    pPr = head.find("{http://schemas.openxmlformats.org/drawingml/2006/main}pPr")
+    if pPr is not None and pPr.get("lvl"):
+        del pPr.attrib["lvl"]; pPr.set("marL", pPr.get("indent", "0").lstrip("-"))
     for p in ps: txb.remove(p)
     A = "{http://schemas.openxmlformats.org/drawingml/2006/main}"
     for t in items:
@@ -207,6 +211,9 @@ def pptx(last):
     src = sorted(glob.glob(os.path.join(GP, "en", "XX_EmbeddedSystems_CMOS_5.2_ProjectStatusReporting_S38-S*.pptx")))[-1]
     prs = Presentation(src)
     base = list(prs.slides)[5]  # diapo S48
+    sld = prs.slides._sldIdLst  # on régénère les semaines après S48
+    for sid in list(sld)[6:]:
+        prs.part.drop_rel(sid.rId); sld.remove(sid)
     for wk in WEEKS:
         s = prs.slides.add_slide(base.slide_layout)
         for ph in list(s.placeholders): ph._element.getparent().remove(ph._element)
@@ -215,18 +222,12 @@ def pptx(last):
             s.shapes._spTree.append(copy.deepcopy(el))
         by = {sh.name: sh for sh in s.shapes}
         set_title(by["Rectangle 44"], f"Semaine {wk['num']} – {wk['start'].strftime('%d/%m')} au {d(wk['end'])}")
-        set_items(by["AutoShape 3"], ["#Réalisé :"] + wk.get("slide_done", wk["done"]) + ["#En cours :"] + wk.get("slide_ongoing", wk["ongoing"]))
-        set_items(by["AutoShape 6"], wk["planned"])
-        set_items(by["AutoShape 66"], wk["risks"])
-        dec = []
-        for t in wk["decisions"]:
-            k, _, v = t.partition(" : ")
-            hdr = "#Prises :" if k.startswith("Prise") else "#En attente :"
-            if hdr not in dec: dec.append(hdr)
-            dt_ = k[k.find("(") + 1:k.find(")")] if "(" in k else ""
-            dec.append(v[0].upper() + v[1:] + (f" ({dt_})" if dt_ else ""))
-        set_items(by["AutoShape 9"], dec)
-        set_items(by["AutoShape 8"], wk["alerts"] + [f"Reconstitué le {GENERATED_ON} (Jira + GitHub)"])
+        t = TEMPLATE[wk["num"]]
+        set_items(by["AutoShape 3"], t["fait"])
+        set_items(by["AutoShape 6"], t["afaire"])
+        set_items(by["AutoShape 66"], t["risques"])
+        set_items(by["AutoShape 9"], t["decisions"])
+        set_items(by["AutoShape 8"], t["alertes"] + [f"Reconstitué le {GENERATED_ON} (Jira + GitHub)"])
     dst = os.path.join(GP, "en", f"XX_EmbeddedSystems_CMOS_5.2_ProjectStatusReporting_S38-S{last}.pptx")
     prs.save(dst)
     if src != dst: os.remove(src); old = src[:-5] + ".pdf"; os.path.exists(old) and os.remove(old)
