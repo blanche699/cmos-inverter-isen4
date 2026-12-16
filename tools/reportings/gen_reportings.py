@@ -5,7 +5,7 @@ Sorties, à partir de data_reportings.py :
   1. docs/reportings/Reporting_Sxx_Projet_CMOS.pdf         fiche A4 (frise + diagramme Jira)
   2. docs/gestion-projet/fr/..._Reporting_Hebdomadaire_S38-Sxx.xlsx/.pdf   modèle ISEN, un onglet par semaine
   3. docs/gestion-projet/en/..._5.2_ProjectStatusReporting_S38-Sxx.pptx/.pdf  modèle ISEN, une diapo par semaine
-  4. docs/reportings/isen-hebdo/XX_EmbeddedSystems_CMOS_WeeklyReporting_Sxx.pdf  la diapo de la semaine seule
+  4. docs/reportings/isen-hebdo/21_EmbeddedSystems_CMOS_WeeklyReporting_Sxx.pdf  la diapo de la semaine seule
 
 Usage : python3 tools/reportings/gen_reportings.py   (depuis la racine du dépôt ; LibreOffice requis)
 """
@@ -146,7 +146,7 @@ def fiche_a4(wk):
 # ---------------------------------------------------------------- 2. Excel ISEN (FR)
 def excel(last):
     import openpyxl, datetime as dt
-    src = sorted(glob.glob(os.path.join(GP, "fr", "XX_EmbeddedSystems_CMOS_Reporting_Hebdomadaire_S38-S*.xlsx")))[-1]
+    src = sorted(glob.glob(os.path.join(GP, "fr", "21_EmbeddedSystems_CMOS_Reporting_Hebdomadaire_S38-S*.xlsx")))[-1]
     wb = openpyxl.load_workbook(src)
     for wk in WEEKS:
         name = f"S{wk['num']}"
@@ -171,7 +171,7 @@ def excel(last):
                               [f"- Reporting reconstitué le {GENERATED_ON} à partir de Jira et GitHub"])
         def hgt(txt): return 14 * sum(1 + len(l) // 95 for l in txt.split("\n")) + 12
         for r in (9, 21, 25, 29): ws.row_dimensions[r].height = max(66, hgt(ws[f"A{r}"].value))
-    dst = os.path.join(GP, "fr", f"XX_EmbeddedSystems_CMOS_Reporting_Hebdomadaire_S38-S{last}.xlsx")
+    dst = os.path.join(GP, "fr", f"21_EmbeddedSystems_CMOS_Reporting_Hebdomadaire_S38-S{last}.xlsx")
     wb.save(dst)
     if src != dst: os.remove(src); old_pdf = src[:-5] + ".pdf"; os.path.exists(old_pdf) and os.remove(old_pdf)
     return dst
@@ -208,7 +208,7 @@ def set_title(shape, txt):
 
 def pptx(last):
     from pptx import Presentation
-    src = sorted(glob.glob(os.path.join(GP, "en", "XX_EmbeddedSystems_CMOS_5.2_ProjectStatusReporting_S38-S*.pptx")))[-1]
+    src = sorted(glob.glob(os.path.join(GP, "en", "21_EmbeddedSystems_CMOS_5.2_ProjectStatusReporting_S38-S*.pptx")))[-1]
     prs = Presentation(src)
     base = list(prs.slides)[5]  # diapo S48
     sld = prs.slides._sldIdLst  # on régénère les semaines après S48
@@ -228,7 +228,7 @@ def pptx(last):
         set_items(by["AutoShape 66"], t["risques"])
         set_items(by["AutoShape 9"], t["decisions"])
         set_items(by["AutoShape 8"], t["alertes"] + [f"Reconstitué le {GENERATED_ON} (Jira + GitHub)"])
-    dst = os.path.join(GP, "en", f"XX_EmbeddedSystems_CMOS_5.2_ProjectStatusReporting_S38-S{last}.pptx")
+    dst = os.path.join(GP, "en", f"21_EmbeddedSystems_CMOS_5.2_ProjectStatusReporting_S38-S{last}.pptx")
     prs.save(dst)
     if src != dst: os.remove(src); old = src[:-5] + ".pdf"; os.path.exists(old) and os.remove(old)
     return dst
@@ -244,7 +244,7 @@ def split_slides(pdf):
     r = PdfReader(pdf); n = len(r.pages)
     for i, wk in enumerate(WEEKS):
         w = PdfWriter(); w.add_page(r.pages[n - len(WEEKS) + i])
-        w.write(os.path.join(REP, "isen-hebdo", f"XX_EmbeddedSystems_CMOS_WeeklyReporting_S{wk['num']}.pdf"))
+        w.write(os.path.join(REP, "isen-hebdo", f"21_EmbeddedSystems_CMOS_WeeklyReporting_S{wk['num']}.pdf"))
 
 if __name__ == "__main__":
     last = WEEKS[-1]["num"]
