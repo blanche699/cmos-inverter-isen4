@@ -168,7 +168,7 @@ def excel(last):
         ws["A21"] = "\n".join("- " + t for t in wk["risks"])
         ws["A25"] = "\n".join("- " + t for t in wk["planned"])
         ws["A29"] = "\n".join(["- " + t for t in wk["alerts"]] +
-                              [f"- Reporting reconstitué le {GENERATED_ON} à partir de Jira et GitHub ; pourcentages estimés, à valider par Donald"])
+                              [f"- Reporting reconstitué le {GENERATED_ON} à partir de Jira et GitHub"])
         def hgt(txt): return 14 * sum(1 + len(l) // 95 for l in txt.split("\n")) + 12
         for r in (9, 21, 25, 29): ws.row_dimensions[r].height = max(66, hgt(ws[f"A{r}"].value))
     dst = os.path.join(GP, "fr", f"XX_EmbeddedSystems_CMOS_Reporting_Hebdomadaire_S38-S{last}.xlsx")

@@ -28,6 +28,7 @@ WEEKS = [
         done=[
             "Maquette v1 imprimée au fablab le 03/12 (environ 79 × 114 × 102 mm), photos et vidéo (Yahn, KAN-30)",
             "Documents de gestion de projet v0.1 rédigés : charte, exigences, WBS, RACI (FR et EN)",
+            "Réunion de suivi du projet, prof présent",
             "Retour du prof du 26/11 sur le simulateur transformé en tâches : courant seulement dans la zone de transition, largeur W, mode dynamique",
         ],
         ongoing=[
@@ -90,7 +91,7 @@ WEEKS = [
         done=[
             "Dépôt GitHub rempli (documents, applications, firmware, maquette v1), rendu public le 08/12 et relié à Jira le 09/12 (KAN-10)",
             "Documents v0.2 en anglais et en français : charte, exigences SMART, WBS, RACI, risques, Gantt et PERT ; Louis ajouté à l'équipe (09/12)",
-            "Support de soutenance v1.1 en anglais et en français (09/12)",
+            "Support de soutenance v1.1 en anglais et en français (09/12) ; réunion de suivi, prof présent",
             "Animation corrigée : le courant ne circule que dans la zone de transition (KAN-73), applications v0.3",
             "Rapport de tests v0.3 de Louis (10/12) : 28 tests PC, 11 tests Android, 15 anomalies",
             "Liste du matériel v0.7 (10/12), puis commande n°1 passée par M. Marietti le 11/12 (134,24 € HT)",
@@ -159,7 +160,7 @@ WEEKS = [
             "Écran TFT ILI9341 fourni par M. Marietti (14/12) : la STM32H750B-DK n'est plus utilisée ; liste du matériel v0.9",
             "Applications PC et Android v0.4 : anomalies du rapport v0.3 corrigées et re-test automatique (KAN-84, 14/12)",
             "Pilote de l'écran ILI9341 écrit ; firmware reflashé et vérifié avec l'application PC le 15/12",
-            "Bluetooth : la carte reste visible après 60 s (KAN-71)",
+            "Bluetooth : la carte reste visible après 60 s (KAN-71) ; réunion de suivi, prof présent",
             "Maquette v2 avec les logements du ruban LED (Yahn, KAN-81), pull request en revue",
             "Support de soutenance v1.2 en anglais et en français (15/12) ; Jira relié au canal Teams de l'équipe (16/12)",
         ],
@@ -217,7 +218,7 @@ TEMPLATE = {
     49: dict(
         fait=["#Livrables :", "Maquette v1 imprimée au fablab le 03/12, photos et vidéo (KAN-30)",
               "Documents v0.1 : charte, exigences, WBS, RACI",
-              "#Réunions :", "Pas de réunion client (prof absent cette semaine, prévenu le 26/11)",
+              "#Réunions :", "Réunion de suivi du projet, prof présent",
               "#Faits marquants :", "Retour du prof du 26/11 transformé en tâches Jira",
               "Décision : une maquette v2 plus grande pour loger les LED",
               "#Rencontres :", "Fablab : impression de la maquette v1"],
@@ -235,7 +236,7 @@ TEMPLATE = {
         fait=["#Livrables :", "Documents v0.2 EN et FR : charte, exigences, WBS, RACI, risques, Gantt, PERT",
               "Support de soutenance v1.1 ; applications v0.3 (animation corrigée, KAN-73)",
               "Rapport de tests v0.3 de Louis (10/12) ; liste du matériel v0.7",
-              "#Réunions :", "10/12 : choix du matériel arrêtés (liste v0.7)",
+              "#Réunions :", "Réunion de suivi du projet, prof présent", "10/12 : choix du matériel arrêtés (liste v0.7)",
               "#Faits marquants :", "Dépôt GitHub public (08/12) et relié à Jira (09/12)",
               "Commande n°1 passée le 11/12 (134,24 € HT)",
               "#Rencontres :", "M. Marietti (client) : commande du matériel"],
@@ -256,7 +257,7 @@ TEMPLATE = {
         fait=["#Livrables :", "Applications v0.4 + re-test automatique (KAN-84)",
               "Pilote de l'écran ILI9341 ; liste du matériel v0.9 et BOM v0.2",
               "Maquette v2 avec logements LED (KAN-81, en revue) ; soutenance v1.2",
-              "#Réunions :", "Préparation de la soutenance du 17/12",
+              "#Réunions :", "Réunion de suivi du projet, prof présent", "Préparation de la soutenance du 17/12",
               "#Faits marquants :", "Une seule carte : WB55 + écran ILI9341 (14/12)",
               "Firmware reflashé et vérifié avec l'appli PC (15/12) ; Bluetooth visible après 60 s",
               "#Rencontres :", "M. Marietti (client) : écran ILI9341 fourni le 14/12"],
