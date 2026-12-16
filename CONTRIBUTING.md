@@ -50,6 +50,6 @@ GitHub est connecté à Jira (application « GitHub for Jira »). Dès qu'une **
 
 ## Fichiers et noms
 
-- **Livrables ISEN :** `NumGroupe_Specialisation_NomGroupe_NomDocument_Version`, par exemple `XX_EmbeddedSystems_CMOS_ProjectCharter_v0.1.pdf`. Mettre le PDF à côté du fichier modifiable (docx, xlsx, pptx).
+- **Livrables ISEN :** `NumGroupe_Specialisation_NomGroupe_NomDocument_Version`, par exemple `21_EmbeddedSystems_CMOS_ProjectCharter_v0.1.pdf` (21 = numéro du groupe). Mettre le PDF à côté du fichier modifiable (docx, xlsx, pptx).
 - **Images :** dans `docs/images/`, nom en minuscules avec la date : `2026-12-08_maquette_v1.jpg`. Les réduire à moins de 2 Mo.
 - **Changement de composant :** mettre à jour `hardware/registre-composants.md` dans le même commit, ainsi que le ticket Jira KAN-61.
