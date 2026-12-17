@@ -253,7 +253,7 @@ function finish(arr, lang) {
              "Donald (30 s) : cette slide est notre index : chaque critère de la grille a son document en anglais et en français, et sa tâche Jira.") };
   arr.splice(1, 0, team);
   const iTools = arr.findIndex(x => x.kind === "tools"); arr.splice(iTools + 1, 0, docs);
-  const WHO = { title: "Donald", hook: "Louis", charter: "Louis", tools: "Donald", docs: "Donald", wbs: "Yahn", raci: "Louis", risk: "Adel",
+  const WHO = { title: "Donald", hook: "Louis", charter: "Yahn", tools: "Donald", docs: "Donald", wbs: "Yahn", raci: "Louis", risk: "Adel",
                 gantt: "Donald", pert: "Adel", steer: "Donald", demo: "Adel", end: t("Donald + all", "Donald + tous") };
   for (const x of arr) {
     if (x.who) continue;
