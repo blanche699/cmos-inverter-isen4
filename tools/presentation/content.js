@@ -180,14 +180,14 @@ function slides(lang) {
     title: t("Evidence of steering: we replan when facts change", "Preuves de pilotage : on replanifie quand les faits changent"),
     events: [
       ["26/11", t("Teacher feedback: no current on the plateaus", "Retour du prof : pas de courant aux plateaux"), t("Animation fixed (KAN-73), W and dynamic mode added (KAN-74/75/76)", "Animation corrigée (KAN-73), W et mode dynamique ajoutés (KAN-74/75/76)"), "KAN-73"],
-      ["03/12", t("Model v1 printed, too small for LEDs", "Maquette v1 imprimée, trop petite pour les LED"), t("New task: model v2, 2× larger, by 22/01 (KAN-81)", "Nouvelle tâche : maquette v2, 2× plus grande, au 22/01 (KAN-81)"), "KAN-81"],
+      ["03/12", t("Model v1 printed, too small for LEDs", "Maquette v1 imprimée, trop petite pour les LED"), t("New task: model v2, 3× longer and wider, by 22/01 (KAN-81)", "Nouvelle tâche : maquette v2, 3× plus longue et plus large, au 22/01 (KAN-81)"), "KAN-81"],
       ["08/12", t("Louis's review: no test documentation", "Revue de Louis : pas de doc de tests"), t("Test & validation report assigned to Louis (KAN-78)", "Rapport de tests et validation confié à Louis (KAN-78)"), "KAN-78"],
       ["09/12", t("Mid-term grid checked", "Grille mi-parcours vérifiée"), t("All documents v0.2 EN + FR, risks and Gantt/PERT added", "Tous les documents v0.2 EN + FR, risques et Gantt/PERT ajoutés"), "KAN-13"],
     ],
     kpis: [["23 / 81", t("Jira tasks done", "tâches Jira terminées")], ["WB55", t("board flashed and tested", "carte flashée et testée")], ["v0.3", t("PC app", "appli PC")], ["~125 €", t("of 200 € planned", "sur 200 € prévus")]],
     links: [[t("Commits", "Commits"), L.commits], ["Pull requests", L.pulls], ["Jira KAN-79", L.issue("KAN-79")]],
-    notes: t("Donald (1 min): show that the plan is alive: each event changed Jira, the Gantt and the documents the same day.",
-             "Donald (1 min) : montrer que le plan est vivant : chaque événement a modifié Jira, le Gantt et les documents le jour même.") },
+    notes: t("Yahn (1 min): show that the plan is alive: each event changed Jira, the Gantt and the documents the same day.",
+             "Yahn (1 min) : montrer que le plan est vivant : chaque événement a modifié Jira, le Gantt et les documents le jour même.") },
 
   { kind: "demo", section: t("Demo", "Démo"),
     title: t("Where we are: working prototype chain", "Où on en est : la chaîne du prototype fonctionne"),
@@ -254,7 +254,7 @@ function finish(arr, lang) {
   arr.splice(1, 0, team);
   const iTools = arr.findIndex(x => x.kind === "tools"); arr.splice(iTools + 1, 0, docs);
   const WHO = { title: "Donald", hook: "Louis", charter: "Yahn", tools: "Donald", docs: "Donald", wbs: "Yahn", raci: "Louis", risk: "Adel",
-                gantt: "Donald", pert: "Adel", steer: "Donald", demo: "Adel", end: t("Donald + all", "Donald + tous") };
+                gantt: "Donald", pert: "Adel", steer: "Yahn", demo: "Adel", end: t("Donald + all", "Donald + tous") };
   for (const x of arr) {
     if (x.who) continue;
     if (x.kind === "table") x.who = x.smart ? "Louis" : "Louis";
