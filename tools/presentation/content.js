@@ -28,9 +28,9 @@ function slides(lang) {
   const arr = [
   { kind: "title", section: t("Introduction", "Introduction"),
     title: t("CMOS Inverter Simulator & Scale Model", "Maquette pédagogique d'inverseur CMOS"),
-    sub: t("Mid-term review – group 21, Embedded Systems – 17 December 2026", "Soutenance mi-parcours – groupe 21, Systèmes embarqués – 17 décembre 2026"),
-    people: t("Donald NJAPA (project manager) · Yahn TIENTCHEU KEMMAZE (3D) · Adel ZOGHBI (electronics) · Louis DURANT (reviews & tests)",
-              "Donald NJAPA (chef de projet) · Yahn TIENTCHEU KEMMAZE (3D) · Adel ZOGHBI (électronique) · Louis DURANT (revues et tests)"),
+    sub: t("Mid-term review – group 21, Embedded Systems – 18 December 2026", "Soutenance mi-parcours – groupe 21, Systèmes embarqués – 18 décembre 2026"),
+    people: t("Donald NJAPA (project manager) · Yahn TIENTCHEU KEMMAZE (3D) · Adel ZOGHBI (electronics) · Louis DURAND (reviews & tests)",
+              "Donald NJAPA (chef de projet) · Yahn TIENTCHEU KEMMAZE (3D) · Adel ZOGHBI (électronique) · Louis DURAND (revues et tests)"),
     client: t("Customer: Yannick MARIETTI · Option manager: Gilles DEBEURME · Supervisor: Pierre-Alain BOSCHER",
               "Client : Yannick MARIETTI · Responsable d'option : Gilles DEBEURME · Suivi : Pierre-Alain BOSCHER"),
     notes: t("Donald opens (30 s): greet the jury, introduce the team and the customer, announce the plan: project, method and tools, then the 6 management documents, then a short demo.",
@@ -46,8 +46,8 @@ function slides(lang) {
                "Notre réponse : un inverseur géant imprimé en 3D, éclairé par des LED, qui réagit en direct quand on tourne un bouton."),
              t("Used in ISEN lectures, practical sessions and open days.", "Utilisé en cours, en TP et aux portes ouvertes de l'ISEN.")],
     img: "2026-12-03_maquette_v1_et_blender.jpg", cap: t("Model v1 printed on 03/12 next to the Blender design", "Maquette v1 imprimée le 03/12 à côté du modèle Blender"),
-    notes: t("Yahn (1 min): explain the problem with simple words, show the printed model v1. Criterion 1: popularize and present the issues.",
-             "Yahn (1 min) : expliquer le problème simplement, montrer la maquette v1 imprimée. Critère 1 : vulgariser et présenter les enjeux.") },
+    notes: t("Louis (1 min): explain the problem with simple words, show the printed model v1. Criterion 1: popularize and present the issues.",
+             "Louis (1 min) : expliquer le problème simplement, montrer la maquette v1 imprimée. Critère 1 : vulgariser et présenter les enjeux.") },
 
   { kind: "charter", section: t("1. Project charter", "1. Charte de projet"),
     title: t("Project charter: scope, constraints, success", "Charte de projet : périmètre, contraintes, réussite"),
@@ -228,7 +228,7 @@ function finish(arr, lang) {
         t("Physical model, components, WB55 firmware (USB + Bluetooth), LED driver", "Modèle physique, composants, firmware WB55 (USB + Bluetooth), driver LED"),
         t("Done: physical model, component register, firmware flashed", "Fait : modèle physique, registre des composants, firmware flashé"), t("Next: wiring diagram, LED effects (Jan.)", "Suite : schéma électrique, effets LED (janv.)"),
         [["Jira KAN-71", L.issue("KAN-71")], ["Firmware", L.firmware]]],
-      ["Louis DURANT", t("Quality: reviews & tests", "Qualité : revues et tests"), "888888",
+      ["Louis DURAND", t("Quality: reviews & tests", "Qualité : revues et tests"), "888888",
         t("Reviews every document before delivery; test plan and test & validation report", "Relit chaque document avant remise ; plan de tests et rapport de tests et validation"),
         t("Done: review of the v0.1 documents (missing tests found)", "Fait : revue des documents v0.1 (absence de tests relevée)"), t("Next: test & validation report v1 (15/12)", "Suite : rapport de tests et validation v1 (15/12)"),
         [["Jira KAN-78", L.issue("KAN-78")], [t("Documents", "Documents"), e ? L.docsEn : L.docsFr]]],
@@ -253,7 +253,7 @@ function finish(arr, lang) {
              "Donald (30 s) : cette slide est notre index : chaque critère de la grille a son document en anglais et en français, et sa tâche Jira.") };
   arr.splice(1, 0, team);
   const iTools = arr.findIndex(x => x.kind === "tools"); arr.splice(iTools + 1, 0, docs);
-  const WHO = { title: "Donald", hook: "Yahn", charter: "Yahn", tools: "Donald", docs: "Donald", wbs: "Yahn", raci: "Louis", risk: "Adel",
+  const WHO = { title: "Donald", hook: "Louis", charter: "Louis", tools: "Donald", docs: "Donald", wbs: "Yahn", raci: "Louis", risk: "Adel",
                 gantt: "Donald", pert: "Adel", steer: "Donald", demo: "Adel", end: t("Donald + all", "Donald + tous") };
   for (const x of arr) {
     if (x.who) continue;
