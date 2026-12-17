@@ -237,7 +237,7 @@ RISKS = [
 STAKE = [("Donald NJAPA (project manager)", "Donald NJAPA (chef de projet)"),
          ("Yahn TIENTCHEU (3D model)", "Yahn TIENTCHEU (maquette 3D)"),
          ("Adel ZOGHBI (electronics)", "Adel ZOGHBI (électronique)"),
-         ("Louis DURANT (reviews, tests)", "Louis DURANT (revues, tests)"),
+         ("Louis DURAND (reviews, tests)", "Louis DURAND (revues, tests)"),
          ("Y. MARIETTI (customer)", "Y. MARIETTI (client)"),
          ("G. DEBEURME (option manager)", "G. DEBEURME (responsable d'option)"),
          ("P-A. BOSCHER (project supervisor)", "P-A. BOSCHER (suivi de projet)"),
